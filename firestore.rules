@@ -299,10 +299,12 @@ service cloud.firestore {
     function isValidDiagram(diagram) {
       return diagram is map
         && diagram.keys().hasAll(['title', 'subject', 'steps'])
-        && diagram.keys().hasOnly(['title', 'subject', 'caption', 'steps'])
+        && diagram.keys().hasOnly(['title', 'subject', 'caption', 'svgMarkup', 'legend', 'steps'])
         && diagram.title is string && diagram.title.size() >= 1 && diagram.title.size() <= 140
         && diagram.subject is string && diagram.subject.size() >= 1 && diagram.subject.size() <= 60
         && (!('caption' in diagram) || (diagram.caption is string && diagram.caption.size() <= 300))
+        && (!('svgMarkup' in diagram) || (diagram.svgMarkup is string && diagram.svgMarkup.size() <= 35000))
+        && (!('legend' in diagram) || (diagram.legend is list && diagram.legend.size() <= 12 && (diagram.legend.size() == 0 || diagram.legend[0] is map)))
         && diagram.steps is list && diagram.steps.size() <= 60
         && (diagram.steps.size() == 0 || diagram.steps[0] is map);
     }
@@ -358,13 +360,14 @@ service cloud.firestore {
           'coursesCompleted', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'uid', 'displayName', 'topSubject', 'xp', 'streakDays',
+          'uid', 'displayName', 'avatarUrl', 'topSubject', 'xp', 'streakDays',
           'masteryAvg', 'coursesCompleted', 'updatedAt'
         ])
         && isValidId(data.uid)
         && data.uid == userId
         && data.uid == request.auth.uid
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 150000))
         && data.topSubject is string && data.topSubject.size() >= 1 && data.topSubject.size() <= 60
         && data.xp is number && data.xp >= 0 && data.xp <= 10000000
         && data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 36500
@@ -693,7 +696,7 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'displayName', 'topSubject', 'xp', 'streakDays',
+          'displayName', 'avatarUrl', 'topSubject', 'xp', 'streakDays',
           'masteryAvg', 'coursesCompleted', 'updatedAt'
         ]);
       allow delete: if false;

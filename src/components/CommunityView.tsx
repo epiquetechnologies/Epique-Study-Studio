@@ -1550,7 +1550,7 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
               : 'hover:bg-[#F4F4F6]/65 dark:hover:bg-[#222227]/50'
           }`}
         >
-          <div className="relative w-11 h-11 rounded-2xl overflow-hidden bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center font-bold text-xs shrink-0">
+          <div className="relative w-11 h-11 rounded-full overflow-hidden bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center font-bold text-xs shrink-0">
             {isImageAvatar(meta.avatarUrl) ? (
               <img
                 src={meta.avatarUrl}
@@ -1644,47 +1644,18 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
             }`}
           >
             <div
-              className={`flex items-end gap-2 max-w-[92%] sm:max-w-[78%] ${
-                isMine ? 'flex-row-reverse' : 'flex-row'
+              className={`group relative max-w-[92%] sm:max-w-[80%] min-w-0 flex flex-col ${
+                isMine ? 'items-end' : 'items-start'
               }`}
             >
-              {/* Sender Avatar Beside Message Bubble (Clickable to inspect profile) */}
-              <button
-                type="button"
-                disabled={isAi || !onSelectScholar}
-                onClick={() =>
-                  feedActionsRef.current.openScholarModalByUid(
-                    msg.senderUid,
-                    msg.senderName,
-                    resolvedSenderAvatar,
-                  )
-                }
-                aria-label={`View ${msg.senderName} profile`}
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center overflow-hidden shrink-0 mb-0.5 shadow-xs disabled:cursor-default"
-              >
-                {isAi ? (
-                  <Bot className="w-3.5 h-3.5" />
-                ) : isImageAvatar(resolvedSenderAvatar) ? (
-                  <img
-                    src={resolvedSenderAvatar}
-                    alt={msg.senderName}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <UserIcon className="w-3.5 h-3.5" />
-                )}
-              </button>
-
+              {/* Sender Name + Compact Avatar Placed on the Opposite Side of the Bubble */}
               <div
-                className={`group relative min-w-0 flex flex-col ${
-                  isMine ? 'items-end' : 'items-start'
+                className={`flex items-center justify-between gap-2.5 w-full mb-1 px-1 ${
+                  isMine ? 'flex-row-reverse' : 'flex-row'
                 }`}
               >
-                {/* Sender Name Above Message */}
-                <div className="flex items-center gap-1.5 mb-1 px-1">
-                  {isAi && <Bot className="w-3 h-3 text-neutral-500" />}
+                <div className="flex items-center gap-1 min-w-0">
+                  {isAi && <Bot className="w-3 h-3 text-neutral-500 shrink-0" />}
                   <button
                     type="button"
                     disabled={isAi || !onSelectScholar}
@@ -1695,11 +1666,40 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
                         resolvedSenderAvatar,
                       )
                     }
-                    className="text-[11px] font-bold text-neutral-600 dark:text-neutral-300 hover:underline disabled:no-underline disabled:cursor-default"
+                    className="text-[11px] font-bold text-neutral-600 dark:text-neutral-300 hover:underline disabled:no-underline disabled:cursor-default truncate"
                   >
                     {msg.senderName}
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  disabled={isAi || !onSelectScholar}
+                  onClick={() =>
+                    feedActionsRef.current.openScholarModalByUid(
+                      msg.senderUid,
+                      msg.senderName,
+                      resolvedSenderAvatar,
+                    )
+                  }
+                  aria-label={`View ${msg.senderName} profile`}
+                  className="w-5 h-5 rounded-full bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center overflow-hidden shrink-0 shadow-xs disabled:cursor-default"
+                >
+                  {isAi ? (
+                    <Bot className="w-3 h-3" />
+                  ) : isImageAvatar(resolvedSenderAvatar) ? (
+                    <img
+                      src={resolvedSenderAvatar}
+                      alt={msg.senderName}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <UserIcon className="w-3 h-3" />
+                  )}
+                </button>
+              </div>
 
                 {/* Chat Bubble with Contextual Menu Trigger */}
                 <div
@@ -2287,7 +2287,6 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
                 )}
               </div>
             </div>
-          </div>
         </React.Fragment>
       );
     });
@@ -2503,7 +2502,7 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
             <div className="flex-1 overflow-y-auto no-scrollbar scroll-fade-y p-2 space-y-1">
               {filteredConversations.length === 0 ? (
                 <div className="py-12 px-5 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] mx-auto flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-full bg-[#F4F4F6] dark:bg-[#222227] mx-auto flex items-center justify-center">
                     <MessageSquare className="w-5 h-5 text-neutral-400" />
                   </div>
                   <div>
@@ -2995,7 +2994,7 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
                       className="p-3 rounded-[20px] bg-[#F4F4F6]/80 dark:bg-[#222227]/70 flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-10 h-10 rounded-2xl overflow-hidden bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center shrink-0 font-bold text-xs">
+                        <div className="w-10 h-10 rounded-full overflow-hidden bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center shrink-0 font-bold text-xs">
                           {isImageAvatar(group.avatarUrl) ? (
                             <img
                               src={group.avatarUrl}
@@ -3118,7 +3117,7 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
                   }}
                   className="flex items-center gap-3 min-w-0 text-left cursor-pointer hover:opacity-85"
                 >
-                  <div className="relative w-10 h-10 rounded-2xl overflow-hidden bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center font-bold text-xs shrink-0">
+                  <div className="relative w-10 h-10 rounded-full overflow-hidden bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center font-bold text-xs shrink-0">
                     {isImageAvatar(activeConvMeta.avatarUrl) ? (
                       <img
                         src={activeConvMeta.avatarUrl}
@@ -3619,7 +3618,7 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
                 <button
                   type="button"
                   onClick={() => createGroupAvatarInputRef.current?.click()}
-                  className="relative w-16 h-16 rounded-[20px] overflow-hidden bg-[#F4F4F6] dark:bg-[#222227] flex items-center justify-center shrink-0 hover:opacity-85 transition-opacity"
+                  className="relative w-16 h-16 rounded-full overflow-hidden bg-[#F4F4F6] dark:bg-[#222227] flex items-center justify-center shrink-0 hover:opacity-85 transition-opacity"
                 >
                   {groupAvatarUrl ? (
                     <img
@@ -3667,31 +3666,37 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
                 />
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  <select
-                    value={groupSubject}
-                    onChange={(e) => setGroupSubject(e.target.value)}
-                    aria-label="Group subject"
-                    className="rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] px-3.5 py-2.5 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none"
-                  >
-                    {SUBJECTS.filter((s) => s !== 'Auto').map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={groupSubject}
+                      onChange={(e) => setGroupSubject(e.target.value)}
+                      aria-label="Group subject"
+                      className="w-full appearance-none rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] pl-3.5 pr-9 py-2.5 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                    >
+                      {SUBJECTS.filter((s) => s !== 'Auto').map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                  </div>
 
-                  <select
-                    value={groupSyllabus}
-                    onChange={(e) => setGroupSyllabus(e.target.value as SyllabusBoard)}
-                    aria-label="Group syllabus"
-                    className="rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] px-3.5 py-2.5 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none"
-                  >
-                    {SYLLABUS_BOARDS.map((b) => (
-                      <option key={b} value={b}>
-                        {b}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={groupSyllabus}
+                      onChange={(e) => setGroupSyllabus(e.target.value as SyllabusBoard)}
+                      aria-label="Group syllabus"
+                      className="w-full appearance-none rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] pl-3.5 pr-9 py-2.5 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                    >
+                      {SYLLABUS_BOARDS.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                  </div>
                 </div>
 
                 <input
@@ -3810,7 +3815,7 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
                     <button
                       type="button"
                       onClick={() => editGroupAvatarInputRef.current?.click()}
-                      className="relative w-16 h-16 rounded-[20px] overflow-hidden bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center shrink-0"
+                      className="relative w-16 h-16 rounded-full overflow-hidden bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center shrink-0"
                     >
                       {editGroupAvatar ? (
                         <img
@@ -3857,28 +3862,34 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
                   />
 
                   <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={editGroupSubject}
-                      onChange={(e) => setEditGroupSubject(e.target.value)}
-                      className="rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] px-3 py-2 text-xs font-semibold"
-                    >
-                      {SUBJECTS.filter((s) => s !== 'Auto').map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={editGroupSyllabus}
-                      onChange={(e) => setEditGroupSyllabus(e.target.value as SyllabusBoard)}
-                      className="rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] px-3 py-2 text-xs font-semibold"
-                    >
-                      {SYLLABUS_BOARDS.map((b) => (
-                        <option key={b} value={b}>
-                          {b}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <select
+                        value={editGroupSubject}
+                        onChange={(e) => setEditGroupSubject(e.target.value)}
+                        className="w-full appearance-none rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] pl-3 pr-9 py-2 text-xs font-semibold cursor-pointer"
+                      >
+                        {SUBJECTS.filter((s) => s !== 'Auto').map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                    </div>
+                    <div className="relative">
+                      <select
+                        value={editGroupSyllabus}
+                        onChange={(e) => setEditGroupSyllabus(e.target.value as SyllabusBoard)}
+                        className="w-full appearance-none rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] pl-3 pr-9 py-2 text-xs font-semibold cursor-pointer"
+                      >
+                        {SYLLABUS_BOARDS.map((b) => (
+                          <option key={b} value={b}>
+                            {b}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                    </div>
                   </div>
 
                   <input
@@ -3908,7 +3919,7 @@ export const CommunityView: React.FC<CommunityViewProps> = React.memo(({
                 </form>
               ) : (
                 <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#F4F4F6] dark:bg-[#222227]">
-                  <div className="w-12 h-12 rounded-2xl overflow-hidden bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-full overflow-hidden bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] flex items-center justify-center shrink-0">
                     {activeConversation.avatarUrl ? (
                       <img
                         src={activeConversation.avatarUrl}

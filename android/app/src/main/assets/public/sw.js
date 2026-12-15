@@ -87,7 +87,7 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "revision": "113b6fa8de1d313d9259153214739732"
   }, {
     "url": "index.html",
-    "revision": "f89d1b4a041157bfa9d8c6ff327cedc2"
+    "revision": "ba261717d9160d05b28cf0f51613755a"
   }, {
     "url": "icon.svg",
     "revision": "469a4d27659d00de93ddd7f93dafae0f"
@@ -161,37 +161,37 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "assets/purify.es-B_dfWLHp.js",
     "revision": null
   }, {
-    "url": "assets/pdfExport-Dn_KdbOd.js",
+    "url": "assets/pdfExport-nvlfRDoZ.js",
     "revision": null
   }, {
     "url": "assets/index.es-BbxpAD8X.js",
     "revision": null
   }, {
-    "url": "assets/index-DwNLL2rW.css",
+    "url": "assets/index-LUGv3IH2.css",
     "revision": null
   }, {
-    "url": "assets/index-BPQcasvQ.js",
+    "url": "assets/index-BAZzKxow.js",
     "revision": null
   }, {
-    "url": "assets/TutorStudioView-CuuyHz24.js",
+    "url": "assets/TutorStudioView-D8nJ3X3A.js",
     "revision": null
   }, {
-    "url": "assets/ShareResourceModal-BJLJnJnZ.js",
+    "url": "assets/ShareResourceModal-CUsXlsJm.js",
     "revision": null
   }, {
-    "url": "assets/SettingsModal-x5TAHvx7.js",
+    "url": "assets/SettingsModal-CHF-nAtH.js",
     "revision": null
   }, {
-    "url": "assets/ScholarProfileModal-BEwDOmaN.js",
+    "url": "assets/ScholarProfileModal-B3aRDbNc.js",
     "revision": null
   }, {
-    "url": "assets/ProfileEditModal-CC6gUO_0.js",
+    "url": "assets/ProfileEditModal-TO2zhtWE.js",
     "revision": null
   }, {
-    "url": "assets/MarkdownMath-CcNO_DyH.js",
+    "url": "assets/MarkdownMath-DSmAp1oB.js",
     "revision": null
   }, {
-    "url": "assets/LeaderboardView-LHq1r_oo.js",
+    "url": "assets/LeaderboardView-C-hekpyG.js",
     "revision": null
   }, {
     "url": "assets/KaTeX_Typewriter-Regular-D3Ib7_Hf.ttf",
@@ -371,19 +371,34 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "assets/KaTeX_AMS-Regular-BQhdFMY1.woff2",
     "revision": null
   }, {
-    "url": "assets/GradeLevelSelector-CbHCRfBS.js",
+    "url": "assets/GradeLevelSelector-DozxGwD0.js",
     "revision": null
   }, {
-    "url": "assets/CommunityView-B3B1jhf7.js",
+    "url": "assets/CommunityView-Bovpu1vQ.js",
     "revision": null
   }, {
-    "url": "assets/BetaAccessGate-DuQ9GhpB.js",
+    "url": "assets/BetaAccessGate-DfEHadg9.js",
     "revision": null
   }, {
-    "url": "assets/AuthModal-DXxsRldT.js",
+    "url": "assets/AuthModal-BCDQPmj8.js",
     "revision": null
   }, {
-    "url": "assets/AnalyticsProfileView-8XXOQiKA.js",
+    "url": "assets/AnalyticsProfileView-BRgT6Nh1.js",
+    "revision": null
+  }, {
+    "url": "assets/subjects/statistics.svg",
+    "revision": null
+  }, {
+    "url": "assets/subjects/sociology.svg",
+    "revision": null
+  }, {
+    "url": "assets/subjects/shona.svg",
+    "revision": null
+  }, {
+    "url": "assets/subjects/religious_studies.svg",
+    "revision": null
+  }, {
+    "url": "assets/subjects/literature.svg",
     "revision": null
   }, {
     "url": "assets/subjects/history.svg",
@@ -393,6 +408,24 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "revision": null
   }, {
     "url": "assets/subjects/economics.svg",
+    "revision": null
+  }, {
+    "url": "assets/subjects/design.svg",
+    "revision": null
+  }, {
+    "url": "assets/subjects/combined_science.svg",
+    "revision": null
+  }, {
+    "url": "assets/subjects/business.svg",
+    "revision": null
+  }, {
+    "url": "assets/subjects/art.svg",
+    "revision": null
+  }, {
+    "url": "assets/subjects/agriculture.svg",
+    "revision": null
+  }, {
+    "url": "assets/subjects/accounting.svg",
     "revision": null
   }, {
     "url": "assets/images/subject_physics_art_1796735882710.jpg",

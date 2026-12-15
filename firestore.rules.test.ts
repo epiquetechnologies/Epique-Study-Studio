@@ -109,5 +109,11 @@ test('Friend requests allow receiver to accept or decline without senderUid mism
   assert.match(rules, /allow update: if isValidId\(requestId\)[\s\S]*?isOwner\(existing\(\)\.receiverUid\) \|\| isOwner\(existing\(\)\.senderUid\)/);
 });
 
-
+test('Diagram specs allow bounded svgMarkup and legend callouts, and LeaderboardEntry allows bounded avatarUrl', () => {
+  assert.match(rules, /diagram\.svgMarkup\.size\(\) <= 35000/);
+  assert.match(rules, /diagram\.legend\.size\(\) <= 12/);
+  assert.match(rules, /function isValidLeaderboardEntry[\s\S]*?avatarUrl/);
+  assert.match(rules, /match \/leaderboard\/\{userId\}[\s\S]*?'avatarUrl'/);
+  assert.ok(blueprint.entities.LeaderboardEntry.properties.avatarUrl);
+});
 

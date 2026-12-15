@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, KeyRound, Mail, MessageCircle, Moon, ShieldCheck, Sun, Volume2, X } from 'lucide-react';
+import { Bell, ChevronDown, KeyRound, Mail, MessageCircle, Moon, ShieldCheck, Sun, Volume2, X } from 'lucide-react';
 import type { AiReliabilityMode, AppSettings, SyllabusBoard, TtsProvider } from '../types/study';
 import { PWAInstallButton } from './PWAInstallButton';
 import { apiUrl, isNativeStandaloneApp } from '../utils/api';
 import {
-  getNativeAiStatusPayload,
   nativeSpeakWithAndroidTts,
   nativeStopAndroidTts,
   nativeTtsRequest,
@@ -21,21 +20,6 @@ interface SettingsModalProps {
   guestTrialRemainingMs?: number | null;
 }
 
-interface AiStatusData {
-  hasPrimaryGeminiKey: boolean;
-  hasFallbackGeminiKey: boolean;
-  hasGroqBackup: boolean;
-  hasOpenRouterBackup: boolean;
-  curatedSyllabusRescueReady: boolean;
-  models: Array<{
-    id: string;
-    tier: string;
-    status: 'ready' | 'cooldown';
-    cooldownRemainingMs: number;
-    recentSpikes: number;
-  }>;
-}
-
 const SYLLABUS_OPTIONS: SyllabusBoard[] = ['ZIMSEC', 'Cambridge IGCSE', 'IB Diploma', 'General'];
 
 const GEMINI_VOICE_OPTIONS = [
@@ -49,23 +33,10 @@ const GEMINI_VOICE_OPTIONS = [
 const RELIABILITY_MODES: Array<{
   id: AiReliabilityMode;
   label: string;
-  desc: string;
 }> = [
-  {
-    id: 'adaptive',
-    label: 'Adaptive',
-    desc: 'Routes around busy endpoints automatically with multi-provider failover.',
-  },
-  {
-    id: 'high_stability',
-    label: 'Stable',
-    desc: 'Prioritizes Gemini 3.5/3.6 Flash for rich diagrams and structured JSON.',
-  },
-  {
-    id: 'ultra_fast',
-    label: 'Fast',
-    desc: 'Favors Flash-Lite models with tighter timeouts for rapid replies.',
-  },
+  { id: 'adaptive', label: 'Adaptive' },
+  { id: 'high_stability', label: 'Stable' },
+  { id: 'ultra_fast', label: 'Fast' },
 ];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -81,7 +52,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [browserVoices, setBrowserVoices] = useState<string[]>([]);
   const [hasElevenLabs, setHasElevenLabs] = useState(false);
   const [testingVoice, setTestingVoice] = useState(false);
-  const [aiStatus, setAiStatus] = useState<AiStatusData | null>(null);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported',
   );
@@ -96,7 +66,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
     if (isNativeStandaloneApp()) {
       setHasElevenLabs(false);
-      setAiStatus(getNativeAiStatusPayload());
     } else {
       fetch(apiUrl('/api/ai/tts/capabilities'))
         .then((r) => (r.ok ? r.json() : null))
@@ -104,13 +73,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           if (data && typeof data.elevenlabs === 'boolean') {
             setHasElevenLabs(data.elevenlabs);
           }
-        })
-        .catch(() => {});
-
-      fetch(apiUrl('/api/ai/status'))
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data: AiStatusData | null) => {
-          if (data) setAiStatus(data);
         })
         .catch(() => {});
     }
@@ -132,13 +94,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   if (!open) return null;
 
   const activeReliability = settings.aiReliabilityMode || 'adaptive';
-  const activeReliabilityObj =
-    RELIABILITY_MODES.find((m) => m.id === activeReliability) ?? RELIABILITY_MODES[0];
   const boardUsageRatio = settings.boardUsageRatio ?? (settings.autoDrawDiagrams === false ? 0 : 35);
-
-  const readyModelsCount = aiStatus
-    ? aiStatus.models.filter((m) => m.status === 'ready').length
-    : 2;
 
   const handleToggleDailyReminder = async () => {
     const nextEnabled = !settings.dailyReminderEnabled;
@@ -285,18 +241,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           >
             Preferred Examination Syllabus
           </label>
-          <select
-            id="settings-syllabus-select"
-            value={settings.syllabus}
-            onChange={(e) => onUpdateSettings({ syllabus: e.target.value as SyllabusBoard })}
-            className="w-full rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] px-4 py-2.5 text-sm font-semibold text-neutral-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-950 dark:focus:ring-white"
-          >
-            {SYLLABUS_OPTIONS.map((board) => (
-              <option key={board} value={board}>
-                {board}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="settings-syllabus-select"
+              value={settings.syllabus}
+              onChange={(e) => onUpdateSettings({ syllabus: e.target.value as SyllabusBoard })}
+              className="w-full appearance-none rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] pl-4 pr-10 py-2.5 text-sm font-semibold text-neutral-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-950 dark:focus:ring-white cursor-pointer"
+            >
+              {SYLLABUS_OPTIONS.map((board) => (
+                <option key={board} value={board}>
+                  {board}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-4 h-4 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+          </div>
         </div>
 
         {/* Theme Switcher */}
@@ -410,16 +369,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Clean Hairline Section: AI Reliability & Spike Protection */}
         <div className="pt-4 border-t border-black/[0.06] dark:border-white/[0.07] space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span className="text-xs font-semibold text-neutral-950 dark:text-white truncate">
-                AI Reliability & Failover
-              </span>
-            </div>
-            <span className="text-[11px] font-tabular font-medium text-neutral-500 dark:text-neutral-400 shrink-0">
-              {readyModelsCount}/{aiStatus?.models.length ?? 2} ready ·{' '}
-              {aiStatus?.hasFallbackGeminiKey ? 'Dual Keys' : 'Spike Guard'}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span className="text-xs font-semibold text-neutral-950 dark:text-white truncate">
+              AI Reliability & Failover
             </span>
           </div>
 
@@ -447,18 +400,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
               );
             })}
-          </div>
-
-          <div className="flex flex-col gap-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
-            <p>{activeReliabilityObj.desc}</p>
-            <p className="font-tabular">
-              Pool: Gemini 3.5 / 4 · Backup:{' '}
-              {aiStatus?.hasGroqBackup
-                ? 'Groq Active'
-                : aiStatus?.hasOpenRouterBackup
-                  ? 'OpenRouter Active'
-                  : 'Syllabus Rescue Ready'}
-            </p>
           </div>
         </div>
 
@@ -573,27 +514,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               >
                 TTS Engine
               </label>
-              <select
-                id="settings-tts-provider"
-                value={settings.ttsProvider}
-                onChange={(e) => {
-                  const nextProv = e.target.value as TtsProvider;
-                  const nextVoice =
-                    nextProv === 'gemini'
-                      ? 'Kore'
-                      : nextProv === 'browser'
-                        ? browserVoices[0] || 'Default'
-                        : 'EXAVITQu4vr4xnSDxMaL';
-                  onUpdateSettings({ ttsProvider: nextProv, ttsVoice: nextVoice });
-                }}
-                className="w-full rounded-xl bg-[#F4F4F6] dark:bg-[#222227] px-3 py-2 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none"
-              >
-                <option value="gemini">Gemini Studio Neural</option>
-                <option value="browser">Device Browser Speech</option>
-                <option value="elevenlabs" disabled={!hasElevenLabs}>
-                  ElevenLabs {!hasElevenLabs ? '(Server Key Unset)' : ''}
-                </option>
-              </select>
+              <div className="relative">
+                <select
+                  id="settings-tts-provider"
+                  value={settings.ttsProvider}
+                  onChange={(e) => {
+                    const nextProv = e.target.value as TtsProvider;
+                    const nextVoice =
+                      nextProv === 'gemini'
+                        ? 'Kore'
+                        : nextProv === 'browser'
+                          ? browserVoices[0] || 'Default'
+                          : 'EXAVITQu4vr4xnSDxMaL';
+                    onUpdateSettings({ ttsProvider: nextProv, ttsVoice: nextVoice });
+                  }}
+                  className="w-full appearance-none rounded-xl bg-[#F4F4F6] dark:bg-[#222227] pl-3 pr-9 py-2 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                >
+                  <option value="gemini">Gemini Studio Neural</option>
+                  <option value="browser">Device Browser Speech</option>
+                  <option value="elevenlabs" disabled={!hasElevenLabs}>
+                    ElevenLabs {!hasElevenLabs ? '(Server Key Unset)' : ''}
+                  </option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
 
             <div>
@@ -603,48 +547,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               >
                 Voice Profile
               </label>
-              {settings.ttsProvider === 'gemini' ? (
-                <select
-                  id="settings-tts-voice"
-                  value={settings.ttsVoice}
-                  onChange={(e) => onUpdateSettings({ ttsVoice: e.target.value })}
-                  className="w-full rounded-xl bg-[#F4F4F6] dark:bg-[#222227] px-3 py-2 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none"
-                >
-                  {GEMINI_VOICE_OPTIONS.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.label}
-                    </option>
-                  ))}
-                </select>
-              ) : settings.ttsProvider === 'browser' ? (
-                <select
-                  id="settings-tts-voice"
-                  value={settings.ttsVoice}
-                  onChange={(e) => onUpdateSettings({ ttsVoice: e.target.value })}
-                  className="w-full rounded-xl bg-[#F4F4F6] dark:bg-[#222227] px-3 py-2 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none"
-                >
-                  {browserVoices.length === 0 ? (
-                    <option value="Default">System Default Voice</option>
-                  ) : (
-                    browserVoices.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
+              <div className="relative">
+                {settings.ttsProvider === 'gemini' ? (
+                  <select
+                    id="settings-tts-voice"
+                    value={settings.ttsVoice}
+                    onChange={(e) => onUpdateSettings({ ttsVoice: e.target.value })}
+                    className="w-full appearance-none rounded-xl bg-[#F4F4F6] dark:bg-[#222227] pl-3 pr-9 py-2 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                  >
+                    {GEMINI_VOICE_OPTIONS.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
                       </option>
-                    ))
-                  )}
-                </select>
-              ) : (
-                <select
-                  id="settings-tts-voice"
-                  value={settings.ttsVoice}
-                  onChange={(e) => onUpdateSettings({ ttsVoice: e.target.value })}
-                  className="w-full rounded-xl bg-[#F4F4F6] dark:bg-[#222227] px-3 py-2 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none"
-                >
-                  <option value="EXAVITQu4vr4xnSDxMaL">Sarah — Clear Scholar</option>
-                  <option value="21m00Tcm4TlvDq8ikWAM">Rachel — Warm Educator</option>
-                  <option value="pNInz6obpgDQGcFmaJgB">Adam — Crisp Lecturer</option>
-                </select>
-              )}
+                    ))}
+                  </select>
+                ) : settings.ttsProvider === 'browser' ? (
+                  <select
+                    id="settings-tts-voice"
+                    value={settings.ttsVoice}
+                    onChange={(e) => onUpdateSettings({ ttsVoice: e.target.value })}
+                    className="w-full appearance-none rounded-xl bg-[#F4F4F6] dark:bg-[#222227] pl-3 pr-9 py-2 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                  >
+                    {browserVoices.length === 0 ? (
+                      <option value="Default">System Default Voice</option>
+                    ) : (
+                      browserVoices.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                ) : (
+                  <select
+                    id="settings-tts-voice"
+                    value={settings.ttsVoice}
+                    onChange={(e) => onUpdateSettings({ ttsVoice: e.target.value })}
+                    className="w-full appearance-none rounded-xl bg-[#F4F4F6] dark:bg-[#222227] pl-3 pr-9 py-2 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                  >
+                    <option value="EXAVITQu4vr4xnSDxMaL">Sarah — Clear Scholar</option>
+                    <option value="21m00Tcm4TlvDq8ikWAM">Rachel — Warm Educator</option>
+                    <option value="pNInz6obpgDQGcFmaJgB">Adam — Crisp Lecturer</option>
+                  </select>
+                )}
+                <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
           </div>
         </div>

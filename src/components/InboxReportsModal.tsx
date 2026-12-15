@@ -5,6 +5,7 @@ import {
   Bell,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   ExternalLink,
   Flame,
@@ -422,18 +423,21 @@ export const InboxReportsModal: React.FC<InboxReportsModalProps> = ({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold mb-1">Type</label>
-                    <select
-                      value={adminType}
-                      onChange={(e) =>
-                        setAdminType(e.target.value as SystemAnnouncement['type'])
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-xs"
-                    >
-                      <option value="report">Weekly Report Digest</option>
-                      <option value="announcement">Company Announcement</option>
-                      <option value="challenge">Scholar Challenge</option>
-                      <option value="digest">Syllabus Review</option>
-                    </select>
+                    <div className="relative">
+                      <select
+                        value={adminType}
+                        onChange={(e) =>
+                          setAdminType(e.target.value as SystemAnnouncement['type'])
+                        }
+                        className="w-full appearance-none pl-3 pr-9 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-xs cursor-pointer"
+                      >
+                        <option value="report">Weekly Report Digest</option>
+                        <option value="announcement">Company Announcement</option>
+                        <option value="challenge">Scholar Challenge</option>
+                        <option value="digest">Syllabus Review</option>
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                    </div>
                   </div>
                   <div>
                     <label className="block text-xs font-bold mb-1">Badge Tag</label>

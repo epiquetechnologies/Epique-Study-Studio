@@ -1,10 +1,145 @@
-import type { DiagramSpec, DiagramStep } from '../types/study';
+import type { DiagramLegendItem, DiagramSpec, DiagramStep } from '../types/study';
 import { evaluateSafeExpression, normalizeMathExpression } from './safeExpr';
 
 export const DIAGRAM_VIEWBOX_WIDTH = 800;
 export const DIAGRAM_VIEWBOX_HEIGHT = 520;
 
 const SAFE_SVG_PATH_RE = /^[MmLlHhVvCcSsQqTtAaZz0-9.,+\-\s]+$/;
+
+const ALLOWED_SVG_TAGS = new Set([
+  'svg',
+  'g',
+  'defs',
+  'marker',
+  'lineargradient',
+  'radialgradient',
+  'stop',
+  'clippath',
+  'pattern',
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'line',
+  'polyline',
+  'polygon',
+  'text',
+  'tspan',
+  'title',
+]);
+
+const SVG_DRAWABLE_PRIMITIVE_RE = /<\s*(?:path|rect|circle|ellipse|line|polyline|polygon)\b/gi;
+
+/**
+ * Sanitizes AI-generated custom inline SVG markup so only pure vector geometry,
+ * markers, gradients, and text labels can render inside the whiteboard canvas.
+ */
+export function sanitizeDiagramSvgMarkup(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  let cleaned = raw
+    .trim()
+    .replace(/^```(?:svg|xml|html)?\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+  if (!cleaned || cleaned.length > 34000) return undefined;
+
+  // Reject HTML/script comments and dangerous elements outright
+  cleaned = cleaned.replace(/<!--[\s\S]*?-->/g, '').trim();
+  if (
+    /<(?:script|foreignobject|iframe|object|embed|style|link|meta|base|applet|form|input|button|textarea|select|use|image|animate|animatetransform|animatemotion|set)\b/i.test(
+      cleaned,
+    )
+  ) {
+    return undefined;
+  }
+  if (/(?:\bon[a-z]+\s*=|javascript\s*:|vbscript\s*:|data\s*:text\/html|\bhref\s*=|\bxlink:href\s*=|\bsrc\s*=)/i.test(cleaned)) {
+    return undefined;
+  }
+  // Ensure url(...) references only point to local SVG defs/marker fragment IDs
+  const urlRefs = cleaned.match(/url\(([^)]+)\)/gi) ?? [];
+  for (const ref of urlRefs) {
+    if (!/^url\(\s*['"]?#[A-Za-z_][A-Za-z0-9_:-]*['"]?\s*\)$/i.test(ref)) {
+      return undefined;
+    }
+  }
+
+  // Wrap bare inner SVG fragments when needed so downstream renderers get a uniform <svg> root
+  if (!/^<\s*svg\b/i.test(cleaned)) {
+    if (/<\s*(?:path|rect|circle|ellipse|line|polyline|polygon)\b/i.test(cleaned)) {
+      cleaned = `<svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">${cleaned}</svg>`;
+    } else {
+      return undefined;
+    }
+  }
+  if (!/<\/\s*svg\s*>$/i.test(cleaned)) {
+    return undefined;
+  }
+
+  // Verify every element tag against the strict SVG vector allowlist
+  const tagMatches = cleaned.matchAll(/<\s*\/?\s*([A-Za-z][A-Za-z0-9:-]*)\b/g);
+  for (const m of tagMatches) {
+    const tagName = m[1].toLowerCase();
+    if (!ALLOWED_SVG_TAGS.has(tagName)) {
+      return undefined;
+    }
+  }
+
+  const primitives = cleaned.match(SVG_DRAWABLE_PRIMITIVE_RE);
+  if (!primitives || primitives.length < 3) {
+    return undefined;
+  }
+
+  return cleaned;
+}
+
+/**
+ * Extracts viewBox and inner SVG markup with scoped element IDs so multiple
+ * custom SVGs (chat previews + live whiteboard) never collide on markers/gradients.
+ */
+export function extractSvgInnerMarkup(
+  svgMarkup: string,
+  scopePrefix: string,
+): { viewBox: string; innerMarkup: string } {
+  const safePrefix = scopePrefix.replace(/[^A-Za-z0-9_-]/g, '') || 'epq';
+  const openTagMatch = svgMarkup.match(/^<\s*svg\b([^>]*)>/i);
+  const attrs = openTagMatch?.[1] ?? '';
+  const vbMatch = attrs.match(/\bviewBox\s*=\s*["']\s*(-?\d+(?:\.\d+)?(?:\s+|,)+-?\d+(?:\.\d+)?(?:\s+|,)+\d+(?:\.\d+)?(?:\s+|,)+\d+(?:\.\d+)?)\s*["']/i);
+  const viewBox = vbMatch?.[1]?.replace(/,/g, ' ').replace(/\s+/g, ' ').trim() || `0 0 ${DIAGRAM_VIEWBOX_WIDTH} ${DIAGRAM_VIEWBOX_HEIGHT}`;
+
+  let inner = svgMarkup
+    .replace(/^<\s*svg\b[^>]*>/i, '')
+    .replace(/<\/\s*svg\s*>$/i, '')
+    .trim();
+
+  const declaredIds: string[] = [];
+  inner = inner.replace(/\bid\s*=\s*(["'])([A-Za-z_][A-Za-z0-9_:-]*)\1/gi, (_m, q: string, id: string) => {
+    declaredIds.push(id);
+    return `id=${q}${safePrefix}_${id}${q}`;
+  });
+
+  if (declaredIds.length > 0) {
+    const uniqueIds = Array.from(new Set(declaredIds));
+    for (const id of uniqueIds) {
+      const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      inner = inner.replace(
+        new RegExp(`url\\(\\s*(['"]?)#${escaped}\\1\\s*\\)`, 'g'),
+        (_m, q = '') => `url(${q}#${safePrefix}_${id}${q})`,
+      );
+    }
+  }
+
+  return { viewBox, innerMarkup: inner };
+}
+
+/**
+ * Adapts neutral ink colors in dark mode while keeping semantic teaching colors crisp.
+ */
+export function adaptSvgMarkupTheme(markup: string, theme: 'light' | 'dark'): string {
+  if (theme !== 'dark') return markup;
+  return markup
+    .replace(/(["':\s])(?:#171717|#141416|#111111|#111827|#0f172a|#1e293b|#000000|#000|black)\b/gi, '$1#F5F5F5')
+    .replace(/(fill\s*=\s*["'])(?:#ffffff|#fff|white|#f8fafc|#f1f5f9)(["'])/gi, '$1#1B1B22$2');
+}
 
 /**
  * Sanitizes an SVG `d` path string so only safe vector geometry commands
@@ -79,7 +214,31 @@ export function normalizeDiagramSpec(raw: unknown): DiagramSpec | null {
       ? candidate.caption.trim().slice(0, 300)
       : undefined;
 
-  if (!Array.isArray(candidate.steps) || candidate.steps.length === 0) {
+  const svgMarkup = sanitizeDiagramSvgMarkup(candidate.svgMarkup);
+
+  const legend: DiagramLegendItem[] = Array.isArray(candidate.legend)
+    ? candidate.legend
+        .slice(0, 12)
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+        .map((item, idx) => ({
+          marker:
+            typeof item.marker === 'string' && item.marker.trim()
+              ? item.marker.trim().slice(0, 8)
+              : String(idx + 1),
+          label:
+            typeof item.label === 'string' && item.label.trim()
+              ? item.label.trim().slice(0, 72)
+              : '',
+          detail:
+            typeof item.detail === 'string' && item.detail.trim()
+              ? item.detail.trim().slice(0, 160)
+              : undefined,
+        }))
+        .filter((item) => item.label.length > 0)
+    : [];
+
+  const rawSteps = Array.isArray(candidate.steps) ? candidate.steps : [];
+  if (!svgMarkup && rawSteps.length === 0) {
     return null;
   }
 
@@ -96,7 +255,7 @@ export function normalizeDiagramSpec(raw: unknown): DiagramSpec | null {
   // Detect small Cartesian math coordinates (e.g. [-10, 10]) and affine-rescale into 800x520
   const rawXs: number[] = [];
   const rawYs: number[] = [];
-  for (const item of candidate.steps.slice(0, 60)) {
+  for (const item of rawSteps.slice(0, 60)) {
     if (!item || typeof item !== 'object') continue;
     const obj = item as Record<string, unknown>;
     for (const xKey of ['x1', 'x2', 'cx', 'x', 'startX', 'endX']) {
@@ -153,8 +312,8 @@ export function normalizeDiagramSpec(raw: unknown): DiagramSpec | null {
   };
 
   const steps: DiagramStep[] = [];
-  for (let i = 0; i < Math.min(60, candidate.steps.length); i++) {
-    const s = candidate.steps[i] as Record<string, unknown>;
+  for (let i = 0; i < Math.min(60, rawSteps.length); i++) {
+    const s = rawSteps[i] as Record<string, unknown>;
     if (!s || typeof s !== 'object') continue;
     const rawKindToken = s.kind ?? s.type ?? s.shape;
     const resolvedKind = resolveDiagramKind(rawKindToken);
@@ -282,12 +441,14 @@ export function normalizeDiagramSpec(raw: unknown): DiagramSpec | null {
     steps.push(step);
   }
 
-  if (steps.length === 0) return null;
+  if (!svgMarkup && steps.length === 0) return null;
 
   return {
     title,
     subject,
     caption,
+    ...(svgMarkup ? { svgMarkup } : {}),
+    ...(legend.length > 0 ? { legend } : {}),
     steps,
   };
 }
@@ -950,7 +1111,7 @@ export function pickFallbackPresetForPrompt(prompt: string, subject: string): Di
  */
 export function buildMathGraphDiagram(
   rawExpr: string,
-  opts?: { xMin?: number; xMax?: number; title?: string; color?: string },
+  opts?: { xMin?: number; xMax?: number; yMin?: number; yMax?: number; title?: string; color?: string },
 ): DiagramSpec | null {
   const normalizedExpr = normalizeMathExpression(rawExpr);
   if (!normalizedExpr) return null;
@@ -971,15 +1132,17 @@ export function buildMathGraphDiagram(
   if (rawPts.length < 4) return null;
 
   const ys = rawPts.map((p) => p.y);
-  let yMin = Math.min(...ys, 0);
-  let yMax = Math.max(...ys, 0);
-  if (Math.abs(yMax - yMin) < 1e-3) {
-    yMin -= 4;
-    yMax += 4;
-  } else {
-    const pad = (yMax - yMin) * 0.14;
-    yMin -= pad;
-    yMax += pad;
+  let yMin = opts?.yMin ?? Math.min(...ys, 0);
+  let yMax = opts?.yMax ?? Math.max(...ys, 0);
+  if (opts?.yMin === undefined || opts?.yMax === undefined) {
+    if (Math.abs(yMax - yMin) < 1e-3) {
+      yMin -= 4;
+      yMax += 4;
+    } else {
+      const pad = (yMax - yMin) * 0.14;
+      yMin -= pad;
+      yMax += pad;
+    }
   }
 
   const left = 96;
@@ -1129,13 +1292,71 @@ export function buildMathGraphDiagram(
 export function tryBuildMathGraphFromPrompt(prompt: string): DiagramSpec | null {
   const wantsGraph = /\b(graph|plot|parabola|curve|sketch|draw)\b/i.test(prompt);
   if (!wantsGraph) return null;
-  const eqMatch = prompt.match(/(?:y|f\s*\(\s*x\s*\))\s*=\s*([A-Za-z0-9+\-*/^().\s²³π−–]{2,48})/);
-  if (eqMatch?.[1]) {
-    const cleaned = eqMatch[1].replace(/[,;?!]+$/, '').trim();
-    if (/x/i.test(cleaned)) {
-      return buildMathGraphDiagram(cleaned);
-    }
+
+  const eqMatches = Array.from(
+    prompt.matchAll(
+      /(?:^|[\s,(])(?:y|f\s*\(\s*x\s*\)|g\s*\(\s*x\s*\))\s*=\s*(.+?)(?=\s*(?:,|;|=|\b(?:and|vs|versus|with|on|over|from|for|to|where)\b|$))/gi,
+    ),
+  )
+    .map((m) => m[1]?.replace(/[,;?!.]+$/, '').trim())
+    .filter((expr): expr is string => Boolean(expr && /x/i.test(expr)))
+    .slice(0, 3);
+
+  if (eqMatches.length === 1) {
+    return buildMathGraphDiagram(eqMatches[0]);
   }
+
+  if (eqMatches.length >= 2) {
+    // Compute shared y-range so multiple curves share identical axes
+    let combinedYMin = 0;
+    let combinedYMax = 0;
+    for (const rawExpr of eqMatches) {
+      const norm = normalizeMathExpression(rawExpr);
+      if (!norm) continue;
+      for (let i = 0; i <= 32; i++) {
+        const x = -6 + (12 * i) / 32;
+        const y = evaluateSafeExpression(norm, { x });
+        if (Number.isFinite(y) && Math.abs(y) < 1e4) {
+          combinedYMin = Math.min(combinedYMin, y);
+          combinedYMax = Math.max(combinedYMax, y);
+        }
+      }
+    }
+    const yPad = Math.max(2, (combinedYMax - combinedYMin) * 0.14);
+    const sharedYMin = combinedYMin - yPad;
+    const sharedYMax = combinedYMax + yPad;
+
+    const primary = buildMathGraphDiagram(eqMatches[0], {
+      title: `Graphs: ${eqMatches.map((e) => `y = ${e}`).join(' & ')}`,
+      color: '#2563EB',
+      yMin: sharedYMin,
+      yMax: sharedYMax,
+    });
+    if (!primary) return null;
+    const palette = ['#2563EB', '#DC2626', '#059669'];
+    const legend: DiagramLegendItem[] = eqMatches.map((expr, i) => ({
+      marker: String(i + 1),
+      label: `y = ${expr}`,
+    }));
+    const extraCurves: DiagramStep[] = [];
+    for (let idx = 1; idx < eqMatches.length; idx++) {
+      const extra = buildMathGraphDiagram(eqMatches[idx], {
+        color: palette[idx],
+        yMin: sharedYMin,
+        yMax: sharedYMax,
+      });
+      const curveStep = extra?.steps.find((s) => s.kind === 'curve');
+      if (curveStep) {
+        extraCurves.push({ ...curveStep, id: `fn-curve-${idx + 1}`, color: palette[idx] });
+      }
+    }
+    return {
+      ...primary,
+      legend,
+      steps: [...primary.steps, ...extraCurves],
+    };
+  }
+
   const plotAfterVerb = prompt.match(/\b(?:plot|graph)\s+([A-Za-z0-9+\-*/^().\s²³]{2,40})/i);
   if (plotAfterVerb?.[1] && /x/i.test(plotAfterVerb[1]) && !/\b(the|a|an|function)\b/i.test(plotAfterVerb[1])) {
     return buildMathGraphDiagram(plotAfterVerb[1].trim());
@@ -1145,10 +1366,12 @@ export function tryBuildMathGraphFromPrompt(prompt: string): DiagramSpec | null 
 
 /**
  * Returns true if a diagram is mostly generic rectangular boxes connected with lines/arrows
- * (the lazy "flowchart box" pattern) with no organic curves, geometry, or scientific shapes.
+ * with no organic curves, geometry, custom SVG, or structured decision/process features.
  */
 export function isBoxyFlowchartDiagram(spec: DiagramSpec | null): boolean {
-  if (!spec || spec.steps.length === 0) return false;
+  if (!spec) return false;
+  if (spec.svgMarkup) return false;
+  if (spec.steps.length === 0) return false;
   let rectCount = 0;
   let linkCount = 0;
   let richShapeCount = 0;
@@ -1161,8 +1384,8 @@ export function isBoxyFlowchartDiagram(spec: DiagramSpec | null): boolean {
 }
 
 /**
- * Generates a structured visual Concept Synthesis / Orbital Ring Map when an arbitrary prompt
- * explicitly asks for a visual schematic and no custom vector diagram or preset matched.
+ * Generates a topic-matched structured SVG visual diagram (Cycle Loop, Branching Flowchart,
+ * Dual-Column Compare Matrix, or System Architecture Hierarchy) instead of generic ovals.
  */
 export function buildConceptSchematicDiagram(params: {
   title: string;
@@ -1170,105 +1393,261 @@ export function buildConceptSchematicDiagram(params: {
   prompt?: string;
   keywords?: Array<{ term: string; definition?: string }>;
 }): DiagramSpec {
-  const cleanTitle = (params.title || params.subject || 'Concept Map').slice(0, 60);
-  const terms = (params.keywords ?? [])
-    .map((k) => k.term.trim())
-    .filter((t) => t.length >= 2)
+  const cleanTitle = (params.title || params.subject || 'Visual Study Diagram').slice(0, 64);
+  const rawContext = `${params.prompt || ''} ${params.title || ''}`.toLowerCase();
+  const kwItems = (params.keywords ?? [])
+    .filter((k) => k.term && k.term.trim().length >= 2)
     .slice(0, 4);
 
-  const fallbackNodes =
-    terms.length >= 2
-      ? terms
-      : [
-          'Core Principle',
-          'Key Mechanism',
-          'Formula / Rule',
-          'Exam Check',
-        ];
+  const labels =
+    kwItems.length >= 2
+      ? kwItems.map((k) => k.term.trim())
+      : ['Core Principle', 'Mechanism', 'Equation / Rule', 'Outcome'];
 
-  const nodePositions = [
-    { cx: 185, cy: 132, color: '#2563EB', fill: 'rgba(37, 99, 235, 0.12)' },
-    { cx: 615, cy: 132, color: '#059669', fill: 'rgba(5, 150, 105, 0.12)' },
-    { cx: 185, cy: 386, color: '#D97706', fill: 'rgba(217, 119, 6, 0.12)' },
-    { cx: 615, cy: 386, color: '#7C3AED', fill: 'rgba(124, 58, 237, 0.12)' },
+  const legend: DiagramLegendItem[] = (kwItems.length >= 2 ? kwItems : labels.map((term) => ({ term, definition: `${params.subject} key stage` }))).map(
+    (item, idx) => ({
+      marker: String(idx + 1),
+      label: item.term.trim().slice(0, 48),
+      detail: item.definition?.trim().slice(0, 120),
+    }),
+  );
+
+  const escapeXml = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const isCycle = /\b(cycle|loop|circular|carbon cycle|nitrogen|water cycle|respiration|feedback|krebs|mitosis|cell division)\b/.test(
+    rawContext,
+  );
+  const isCompare = /\b(compare|contrast|difference|versus|vs\.?|pros and cons|advantages|similarities)\b/.test(
+    rawContext,
+  );
+  const isFlow = /\b(flow|flowchart|algorithm|step|process|pipeline|stages|sequence|decision|condition|pathway|method)\b/.test(
+    rawContext,
+  );
+
+  if (isCycle) {
+    const n1 = escapeXml((labels[0] || 'Stage 1').slice(0, 22));
+    const n2 = escapeXml((labels[1] || 'Stage 2').slice(0, 22));
+    const n3 = escapeXml((labels[2] || 'Stage 3').slice(0, 22));
+    const n4 = escapeXml((labels[3] || 'Stage 4').slice(0, 22));
+    const svgMarkup = `<svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="cycArr" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#2563EB"/>
+    </marker>
+  </defs>
+  <rect x="34" y="24" width="732" height="472" rx="20" fill="rgba(148,163,184,0.06)" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="400" y="56" text-anchor="middle" font-size="16" font-weight="700" fill="#171717">${escapeXml(cleanTitle)}</text>
+  <circle cx="400" cy="272" r="142" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 5"/>
+  <path d="M 488 148 A 146 146 0 0 1 548 228" fill="none" stroke="#2563EB" stroke-width="3" marker-end="url(#cycArr)"/>
+  <path d="M 548 318 A 146 146 0 0 1 488 398" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#cycArr)"/>
+  <path d="M 312 398 A 146 146 0 0 1 252 318" fill="none" stroke="#D97706" stroke-width="3" marker-end="url(#cycArr)"/>
+  <path d="M 252 228 A 146 146 0 0 1 312 148" fill="none" stroke="#7C3AED" stroke-width="3" marker-end="url(#cycArr)"/>
+  <rect x="290" y="92" width="220" height="58" rx="14" fill="rgba(37,99,235,0.10)" stroke="#2563EB" stroke-width="2.5"/>
+  <circle cx="314" cy="121" r="13" fill="#2563EB"/><text x="314" y="126" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">1</text>
+  <text x="412" y="126" text-anchor="middle" font-size="13.5" font-weight="700" fill="#171717">${n1}</text>
+  <rect x="536" y="242" width="206" height="58" rx="14" fill="rgba(5,150,105,0.10)" stroke="#059669" stroke-width="2.5"/>
+  <circle cx="560" cy="271" r="13" fill="#059669"/><text x="560" y="276" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">2</text>
+  <text x="650" y="276" text-anchor="middle" font-size="13.5" font-weight="700" fill="#171717">${n2}</text>
+  <rect x="290" y="392" width="220" height="58" rx="14" fill="rgba(217,119,6,0.10)" stroke="#D97706" stroke-width="2.5"/>
+  <circle cx="314" cy="421" r="13" fill="#D97706"/><text x="314" y="426" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">3</text>
+  <text x="412" y="426" text-anchor="middle" font-size="13.5" font-weight="700" fill="#171717">${n3}</text>
+  <rect x="58" y="242" width="206" height="58" rx="14" fill="rgba(124,58,237,0.10)" stroke="#7C3AED" stroke-width="2.5"/>
+  <circle cx="82" cy="271" r="13" fill="#7C3AED"/><text x="82" y="276" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">4</text>
+  <text x="172" y="276" text-anchor="middle" font-size="13.5" font-weight="700" fill="#171717">${n4}</text>
+  <text x="400" y="268" text-anchor="middle" font-size="13" font-weight="700" fill="#2563EB">Cyclic Feedback Loop</text>
+  <text x="400" y="288" text-anchor="middle" font-size="11.5" fill="#64748B">${escapeXml(params.subject)} System</text>
+</svg>`;
+    return {
+      title: cleanTitle,
+      subject: params.subject || 'General',
+      caption: `Cyclic progression through stages [1]–[4] for ${cleanTitle}.`,
+      svgMarkup,
+      legend,
+      steps: [],
+    };
+  }
+
+  if (isCompare) {
+    const aTitle = escapeXml((labels[0] || 'Side A').slice(0, 24));
+    const bTitle = escapeXml((labels[1] || 'Side B').slice(0, 24));
+    const midBridge = escapeXml((labels[2] || 'Shared Property').slice(0, 22));
+    const keyDiff = escapeXml((labels[3] || 'Key Distinction').slice(0, 26));
+    const svgMarkup = `<svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">
+  <text x="400" y="48" text-anchor="middle" font-size="16" font-weight="700" fill="#171717">${escapeXml(cleanTitle)}</text>
+  <rect x="52" y="78" width="290" height="318" rx="18" fill="rgba(37,99,235,0.08)" stroke="#2563EB" stroke-width="2.5"/>
+  <rect x="458" y="78" width="290" height="318" rx="18" fill="rgba(5,150,105,0.08)" stroke="#059669" stroke-width="2.5"/>
+  <circle cx="86" cy="114" r="13" fill="#2563EB"/><text x="86" y="119" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">1</text>
+  <text x="110" y="119" font-size="15" font-weight="700" fill="#2563EB">${aTitle}</text>
+  <line x1="72" y1="138" x2="322" y2="138" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="76" y="176" font-size="13" font-weight="600" fill="#171717">• Mechanism / Structure</text>
+  <text x="76" y="218" font-size="13" font-weight="600" fill="#171717">• Conditions &amp; Inputs</text>
+  <text x="76" y="260" font-size="13" font-weight="600" fill="#171717">• Measurable Output</text>
+  <circle cx="492" cy="114" r="13" fill="#059669"/><text x="492" y="119" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">2</text>
+  <text x="516" y="119" font-size="15" font-weight="700" fill="#059669">${bTitle}</text>
+  <line x1="478" y1="138" x2="728" y2="138" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="482" y="176" font-size="13" font-weight="600" fill="#171717">• Mechanism / Structure</text>
+  <text x="482" y="218" font-size="13" font-weight="600" fill="#171717">• Conditions &amp; Inputs</text>
+  <text x="482" y="260" font-size="13" font-weight="600" fill="#171717">• Measurable Output</text>
+  <rect x="304" y="206" width="192" height="72" rx="14" fill="rgba(124,58,237,0.12)" stroke="#7C3AED" stroke-width="2.5"/>
+  <text x="400" y="236" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7C3AED">[3] ${midBridge}</text>
+  <text x="400" y="258" text-anchor="middle" font-size="11.5" fill="#171717">Common Link</text>
+  <rect x="148" y="422" width="504" height="58" rx="14" fill="rgba(217,119,6,0.10)" stroke="#D97706" stroke-width="2"/>
+  <text x="400" y="456" text-anchor="middle" font-size="13" font-weight="700" fill="#171717">[4] Key Contrast: ${keyDiff}</text>
+</svg>`;
+    return {
+      title: cleanTitle,
+      subject: params.subject || 'General',
+      caption: `Structured side-by-side comparison linking [1] ${labels[0]} and [2] ${labels[1]}.`,
+      svgMarkup,
+      legend,
+      steps: [],
+    };
+  }
+
+  if (isFlow) {
+    const s1 = escapeXml((labels[0] || 'Input / Start').slice(0, 22));
+    const s2 = escapeXml((labels[1] || 'Condition Check').slice(0, 20));
+    const s3 = escapeXml((labels[2] || 'Primary Branch').slice(0, 22));
+    const s4 = escapeXml((labels[3] || 'Final Outcome').slice(0, 22));
+    const svgMarkup = `<svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="flArr" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#2563EB"/>
+    </marker>
+    <marker id="flGrn" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#059669"/>
+    </marker>
+    <marker id="flAmb" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#D97706"/>
+    </marker>
+  </defs>
+  <text x="400" y="40" text-anchor="middle" font-size="15.5" font-weight="700" fill="#171717">${escapeXml(cleanTitle)}</text>
+  <rect x="275" y="64" width="250" height="52" rx="26" fill="rgba(37,99,235,0.12)" stroke="#2563EB" stroke-width="2.5"/>
+  <circle cx="304" cy="90" r="12" fill="#2563EB"/><text x="304" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">1</text>
+  <text x="412" y="95" text-anchor="middle" font-size="13.5" font-weight="700" fill="#171717">${s1}</text>
+  <line x1="400" y1="116" x2="400" y2="154" stroke="#2563EB" stroke-width="2.5" marker-end="url(#flArr)"/>
+  <polygon points="400,162 556,232 400,302 244,232" fill="rgba(124,58,237,0.10)" stroke="#7C3AED" stroke-width="2.5"/>
+  <circle cx="322" cy="232" r="12" fill="#7C3AED"/><text x="322" y="236" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">2</text>
+  <text x="414" y="236" text-anchor="middle" font-size="13" font-weight="700" fill="#171717">${s2}?</text>
+  <path d="M 556 232 H 644 V 332" fill="none" stroke="#059669" stroke-width="2.5" marker-end="url(#flGrn)"/>
+  <text x="606" y="222" font-size="12" font-weight="700" fill="#059669">YES</text>
+  <path d="M 244 232 H 156 V 332" fill="none" stroke="#D97706" stroke-width="2.5" marker-end="url(#flAmb)"/>
+  <text x="180" y="222" font-size="12" font-weight="700" fill="#D97706">NO / ALT</text>
+  <rect x="46" y="340" width="224" height="58" rx="12" fill="rgba(217,119,6,0.10)" stroke="#D97706" stroke-width="2.5"/>
+  <text x="158" y="374" text-anchor="middle" font-size="13" font-weight="700" fill="#171717">[3] ${s3}</text>
+  <rect x="530" y="340" width="224" height="58" rx="12" fill="rgba(5,150,105,0.10)" stroke="#059669" stroke-width="2.5"/>
+  <text x="642" y="374" text-anchor="middle" font-size="13" font-weight="700" fill="#171717">[4] ${s4}</text>
+  <path d="M 158 398 V 448 H 345" fill="none" stroke="#2563EB" stroke-width="2" marker-end="url(#flArr)"/>
+  <path d="M 642 398 V 448 H 455" fill="none" stroke="#2563EB" stroke-width="2" marker-end="url(#flArr)"/>
+  <rect x="352" y="428" width="96" height="40" rx="20" fill="rgba(23,23,23,0.08)" stroke="#171717" stroke-width="2.5"/>
+  <text x="400" y="453" text-anchor="middle" font-size="12.5" font-weight="700" fill="#171717">Result</text>
+</svg>`;
+    return {
+      title: cleanTitle,
+      subject: params.subject || 'General',
+      caption: `Branching decision flowchart showing input [1], test [2], and outcome paths [3]–[4].`,
+      svgMarkup,
+      legend,
+      steps: [],
+    };
+  }
+
+  // Default structured hierarchical breakdown diagram (non-oval cards + orthogonal bus lines + numbered badges)
+  const cards = [
+    { x: 60, y: 244, color: '#2563EB', fill: 'rgba(37, 99, 235, 0.10)', title: labels[0] || 'Foundation' },
+    { x: 420, y: 244, color: '#059669', fill: 'rgba(5, 150, 105, 0.10)', title: labels[1] || 'Mechanism' },
+    { x: 60, y: 374, color: '#D97706', fill: 'rgba(217, 119, 6, 0.10)', title: labels[2] || 'Analysis' },
+    { x: 420, y: 374, color: '#7C3AED', fill: 'rgba(124, 58, 237, 0.10)', title: labels[3] || 'Application' },
   ];
 
   const steps: DiagramStep[] = [
     {
-      id: 'orbit-guide',
-      kind: 'ellipse',
-      cx: 400,
-      cy: 260,
-      rx: 252,
-      ry: 148,
-      color: '#CBD5E1',
-      dashed: true,
-      strokeWidth: 1.8,
-    },
-    {
-      id: 'core-hub',
-      kind: 'ellipse',
-      cx: 400,
-      cy: 260,
-      rx: 120,
-      ry: 50,
+      id: 'root-banner',
+      kind: 'rect',
+      x1: 210,
+      y1: 68,
+      w: 380,
+      h: 72,
       color: '#171717',
       fill: 'rgba(23, 23, 23, 0.08)',
       strokeWidth: 3,
-      label: cleanTitle.slice(0, 26),
+      label: cleanTitle.slice(0, 34),
+    },
+    {
+      id: 'bus-spine',
+      kind: 'path',
+      d: 'M 400 140 V 192 M 220 192 H 580 M 220 192 V 244 M 580 192 V 244',
+      color: '#64748B',
+      strokeWidth: 2.5,
+    },
+    {
+      id: 'bus-lower',
+      kind: 'path',
+      d: 'M 220 330 V 374 M 580 330 V 374',
+      color: '#64748B',
+      strokeWidth: 2.2,
+      dashed: true,
     },
   ];
 
-  fallbackNodes.forEach((nodeLabel, idx) => {
-    const pos = nodePositions[idx % nodePositions.length];
-    const hubX = pos.cx < 400 ? 302 : 498;
-    const hubY = pos.cy < 260 ? 228 : 292;
-    const endX = pos.cx < 400 ? pos.cx + 66 : pos.cx - 66;
-    const endY = pos.cy < 260 ? pos.cy + 26 : pos.cy - 26;
-
+  cards.forEach((c, idx) => {
     steps.push({
-      id: `link-${idx}`,
-      kind: 'arrow',
-      x1: hubX,
-      y1: hubY,
-      x2: endX,
-      y2: endY,
-      color: pos.color,
-      strokeWidth: 2.2,
-    });
-    steps.push({
-      id: `node-${idx}`,
-      kind: 'ellipse',
-      cx: pos.cx,
-      cy: pos.cy,
-      rx: 88,
-      ry: 34,
-      color: pos.color,
-      fill: pos.fill,
+      id: `card-${idx + 1}`,
+      kind: 'rect',
+      x1: c.x,
+      y1: c.y,
+      w: 320,
+      h: 86,
+      color: c.color,
+      fill: c.fill,
       strokeWidth: 2.5,
-      label: nodeLabel.slice(0, 24),
+      label: `[${idx + 1}] ${c.title.slice(0, 26)}`,
     });
+    steps.push({
+      id: `badge-${idx + 1}`,
+      kind: 'circle',
+      cx: c.x + 28,
+      cy: c.y + 56,
+      r: 13,
+      color: c.color,
+      fill: c.color,
+      label: String(idx + 1),
+    });
+    if (legend[idx]?.detail) {
+      steps.push({
+        id: `detail-${idx + 1}`,
+        kind: 'text',
+        x1: c.x + 50,
+        y1: c.y + 60,
+        label: legend[idx].detail.slice(0, 34),
+        color: '#64748B',
+      });
+    }
   });
 
   steps.push({
-    id: 'subject-badge',
+    id: 'subject-footer',
     kind: 'text',
-    x1: 312,
-    y1: 472,
-    label: `${params.subject} Concept Overview`,
+    x1: 296,
+    y1: 490,
+    label: `${params.subject} · Structured Blueprint`,
     color: '#2563EB',
   });
 
   return {
     title: cleanTitle,
     subject: params.subject || 'General',
-    caption: `Visual overview connecting core pillars of ${cleanTitle}.`,
+    caption: `Structured breakdown linking pillars [1]–[${Math.max(2, legend.length)}] of ${cleanTitle}.`,
+    legend,
     steps,
   };
 }
 
 export function isRichDiagram(spec: DiagramSpec | null): boolean {
-  if (!spec || spec.steps.length < 4) return false;
+  if (!spec) return false;
+  if (spec.svgMarkup && spec.svgMarkup.length > 40) return true;
+  if (spec.steps.length < 4) return false;
   const nonTextSteps = spec.steps.filter((s) => s.kind !== 'text');
   return nonTextSteps.length >= 3;
 }

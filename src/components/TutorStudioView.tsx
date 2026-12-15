@@ -102,6 +102,17 @@ const STUDIO_SUBJECTS = [
   'History',
   'English',
   'Economics',
+  'Accounting',
+  'Business Studies',
+  'Agriculture',
+  'Literature',
+  'Combined Science',
+  'Statistics',
+  'Religious Studies',
+  'Sociology',
+  'Design & Technology',
+  'Art & Design',
+  'Shona',
 ];
 
 const SUBJECT_SUGGESTIONS: Record<string, string[]> = {
@@ -149,6 +160,61 @@ const SUBJECT_SUGGESTIONS: Record<string, string[]> = {
     'Graph supply-demand equilibrium & price ceiling loss',
     'Quiz me on price elasticity of demand calculations',
     'Compare monetary policy vs fiscal stimulus effects',
+  ],
+  Accounting: [
+    'Draw the double-entry accounting cycle flowchart',
+    'Walk through income statement adjustments for accruals & prepayments',
+    'Test me on bank reconciliation statement discrepancies',
+  ],
+  'Business Studies': [
+    'Plot a break-even chart showing fixed costs, total revenue & margin of safety',
+    'Illustrate Ansoff’s growth matrix & quiz me with scenarios',
+    'Compare autocratic, democratic & laissez-faire leadership styles',
+  ],
+  Agriculture: [
+    'Draw a labeled soil profile with O, A, B, C & R horizons',
+    'Illustrate nitrogen cycle fixation, nitrification & denitrification',
+    'Compare crop rotation benefits vs monoculture soil depletion',
+  ],
+  Literature: [
+    'Draw Freytag’s dramatic plot pyramid for tragedy analysis',
+    'Analyze symbolism & dramatic irony with P.E.E. paragraph structure',
+    'Quiz me on poetic devices: enjambment, caesura & metaphor',
+  ],
+  'Combined Science': [
+    'Compare plant and animal cells side by side with organelle callouts',
+    'Draw leaf cross-section anatomy & explain photosynthesis limiting factors',
+    'Test me on Ohm’s law circuits and acid-base neutralization',
+  ],
+  Statistics: [
+    'Plot a standard normal distribution bell curve with empirical rule bands',
+    'Explain Spearman’s rank vs Pearson correlation with scatter plot cases',
+    'Quiz me on binomial probability & cumulative frequency quartiles',
+  ],
+  'Religious Studies': [
+    'Compare key ethical frameworks & covenant traditions side by side',
+    'Analyze parable interpretation and historical context',
+    'Give a structured ZIMSEC essay outline on social justice ethics',
+  ],
+  Sociology: [
+    'Map primary vs secondary socialization agents with a visual schematic',
+    'Compare functionalism, Marxism & symbolic interactionism perspectives',
+    'Quiz me on sampling methods and sociological research ethics',
+  ],
+  'Design & Technology': [
+    'Draw third-angle orthographic projection vs isometric views',
+    'Illustrate first, second & third-class levers with mechanical advantage',
+    'Compare thermosetting vs thermoplastics for product engineering',
+  ],
+  'Art & Design': [
+    'Draw a primary, secondary & complementary color wheel diagram',
+    'Illustrate one-point and two-point perspective vanishing lines',
+    'Analyze chiaroscuro lighting & rule-of-thirds composition',
+  ],
+  Shona: [
+    'Tsanangura mutsauko uripo pakati petsumo nemadimikira nemienzaniso',
+    'Nyorera rondedzero yakanaka yeZIMSEC uye uvake pfungwa nenzira yakarongwa',
+    'Ndibatsire kuongorora mibvunzo yekunzwisisa (comprehension) nepfupiso',
   ],
 };
 
@@ -374,7 +440,12 @@ const StudioMessageBubble: React.FC<StudioMessageBubbleProps> = React.memo(
                       </div>
                       {msg.diagram.caption && (
                         <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
-                          {msg.diagram.caption} · {msg.diagram.steps.length} steps
+                          {msg.diagram.caption} ·{' '}
+                          {msg.diagram.svgMarkup && msg.diagram.steps.length === 0
+                            ? msg.diagram.legend && msg.diagram.legend.length > 0
+                              ? `${msg.diagram.legend.length} callouts`
+                              : 'Vector SVG'
+                            : `${msg.diagram.steps.length} steps`}
                         </p>
                       )}
                     </div>
@@ -398,6 +469,21 @@ const StudioMessageBubble: React.FC<StudioMessageBubbleProps> = React.memo(
                       className="w-full h-44 sm:h-52 block"
                     />
                   </button>
+                  {msg.diagram.legend && msg.diagram.legend.length > 0 && (
+                    <div className="px-3.5 py-2 bg-neutral-50/70 dark:bg-[#19191E] border-t border-black/[0.04] dark:border-white/[0.06] flex flex-wrap gap-x-3 gap-y-1">
+                      {msg.diagram.legend.slice(0, 8).map((item) => (
+                        <span
+                          key={`${item.marker}-${item.label}`}
+                          className="inline-flex items-center gap-1 text-[10px] text-neutral-600 dark:text-neutral-300"
+                        >
+                          <strong className="font-digits text-neutral-950 dark:text-white">
+                            [{item.marker}]
+                          </strong>
+                          <span>{item.label}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </>
@@ -508,7 +594,7 @@ export const TutorStudioView: React.FC<TutorStudioViewProps> = React.memo(({
   const latestMessageDiagram = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
       const m = messages[i];
-      if (m.hasDiagram && m.diagram && m.diagram.steps?.length > 0) {
+      if (m.hasDiagram && m.diagram && (Boolean(m.diagram.svgMarkup) || m.diagram.steps?.length > 0)) {
         return m.diagram;
       }
     }
@@ -1212,18 +1298,21 @@ export const TutorStudioView: React.FC<TutorStudioViewProps> = React.memo(({
                   New Session
                 </h1>
                 <span className="text-neutral-300 dark:text-neutral-700 shrink-0">·</span>
-                <select
-                  value={course.subject}
-                  onChange={(e) => onChangeDraftSubject(e.target.value)}
-                  aria-label="Choose subject for new chat"
-                  className="bg-transparent text-[11px] sm:text-xs font-semibold text-neutral-600 dark:text-neutral-300 focus:outline-none cursor-pointer truncate max-w-[115px] sm:max-w-none"
-                >
-                  {STUDIO_SUBJECTS.map((s) => (
-                    <option key={s} value={s} className="bg-white dark:bg-[#16161A]">
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative inline-flex items-center max-w-[144px] sm:max-w-none">
+                  <select
+                    value={course.subject}
+                    onChange={(e) => onChangeDraftSubject(e.target.value)}
+                    aria-label="Choose subject for new chat"
+                    className="appearance-none bg-transparent text-[11px] sm:text-xs font-semibold text-neutral-600 dark:text-neutral-300 focus:outline-none cursor-pointer truncate pr-6 w-full"
+                  >
+                    {STUDIO_SUBJECTS.map((s) => (
+                      <option key={s} value={s} className="bg-white dark:bg-[#16161A]">
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3 h-3 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2" />
+                </div>
               </div>
             ) : (
               <button
@@ -2012,18 +2101,21 @@ export const TutorStudioView: React.FC<TutorStudioViewProps> = React.memo(({
                 aria-label="Session title"
                 className="w-full rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] px-3.5 py-2.5 text-sm text-neutral-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-950 dark:focus:ring-white"
               />
-              <select
-                value={renameSubject}
-                onChange={(e) => setRenameSubject(e.target.value)}
-                aria-label="Session subject"
-                className="w-full rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] px-3.5 py-2.5 text-sm font-medium text-neutral-950 dark:text-white focus:outline-none"
-              >
-                {STUDIO_SUBJECTS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={renameSubject}
+                  onChange={(e) => setRenameSubject(e.target.value)}
+                  aria-label="Session subject"
+                  className="w-full appearance-none rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] pl-3.5 pr-10 py-2.5 text-sm font-medium text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                >
+                  {STUDIO_SUBJECTS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
             <div className="flex justify-end gap-2">
               <button
@@ -2267,29 +2359,35 @@ export const TutorStudioView: React.FC<TutorStudioViewProps> = React.memo(({
                   <label className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
                     Format
                   </label>
-                  <select
-                    value={testFormat}
-                    onChange={(e) => setTestFormat(e.target.value as 'Mixed' | 'Multiple Choice' | 'Short Answer')}
-                    className="w-full rounded-xl bg-[#F4F4F6] dark:bg-[#222227] px-3 py-2 text-xs font-medium text-neutral-950 dark:text-white focus:outline-none"
-                  >
-                    <option value="Mixed">Mixed Exam</option>
-                    <option value="Multiple Choice">Multiple Choice</option>
-                    <option value="Short Answer">Short Answer</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={testFormat}
+                      onChange={(e) => setTestFormat(e.target.value as 'Mixed' | 'Multiple Choice' | 'Short Answer')}
+                      className="w-full appearance-none rounded-xl bg-[#F4F4F6] dark:bg-[#222227] pl-3 pr-9 py-2 text-xs font-medium text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                    >
+                      <option value="Mixed">Mixed Exam</option>
+                      <option value="Multiple Choice">Multiple Choice</option>
+                      <option value="Short Answer">Short Answer</option>
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
                     Difficulty
                   </label>
-                  <select
-                    value={testDifficulty}
-                    onChange={(e) => setTestDifficulty(e.target.value as 'Foundation' | 'Standard' | 'Challenge')}
-                    className="w-full rounded-xl bg-[#F4F4F6] dark:bg-[#222227] px-3 py-2 text-xs font-medium text-neutral-950 dark:text-white focus:outline-none"
-                  >
-                    <option value="Foundation">Foundation</option>
-                    <option value="Standard">Standard Exam</option>
-                    <option value="Challenge">Challenge</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={testDifficulty}
+                      onChange={(e) => setTestDifficulty(e.target.value as 'Foundation' | 'Standard' | 'Challenge')}
+                      className="w-full appearance-none rounded-xl bg-[#F4F4F6] dark:bg-[#222227] pl-3 pr-9 py-2 text-xs font-medium text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                    >
+                      <option value="Foundation">Foundation</option>
+                      <option value="Standard">Standard Exam</option>
+                      <option value="Challenge">Challenge</option>
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                  </div>
                 </div>
               </div>
             </div>

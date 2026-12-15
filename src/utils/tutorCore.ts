@@ -86,6 +86,17 @@ export const ALLOWED_SUBJECTS = [
   'History',
   'English',
   'Economics',
+  'Accounting',
+  'Business Studies',
+  'Agriculture',
+  'Literature',
+  'Combined Science',
+  'Statistics',
+  'Religious Studies',
+  'Sociology',
+  'Design & Technology',
+  'Art & Design',
+  'Shona',
 ] as const;
 
 export const GEMINI_VOICES = new Set(['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']);
@@ -145,9 +156,9 @@ Formatting discipline:
 
 Required JSON keys:
 - "sessionTitle": Specific 3–6 word title (e.g. "Human Heart Double Circulation", "Solving Quadratic Equations"). Never "New Chat".
-- "detectedSubject": One of ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science", "Geography", "History", "English", "Economics"].
-- "imageSearchQuery": DEFAULT to ""! Only set a 2–4 word real-world query (e.g. "Mount Kilimanjaro", "Plant chloroplast micrograph") if a real photograph or microscope specimen is genuinely needed. NEVER search images for algebra, equations, graphs, code, or diagrams.
-- "replyMarkdown": Thorough, structured Markdown teaching tailored to the requested Explanation Style, with crisp math formatting.
+- "detectedSubject": One of ["Mathematics", "Physics", "Chemistry", "Biology", "Computer Science", "Geography", "History", "English", "Economics", "Accounting", "Business Studies", "Agriculture", "Literature", "Combined Science", "Statistics", "Religious Studies", "Sociology", "Design & Technology", "Art & Design", "Shona"].
+- "imageSearchQuery": DEFAULT to ""! Only set a 2–4 word real-world query (e.g. "Mount Kilimanjaro", "Plant chloroplast micrograph") if a real photograph or microscope specimen is genuinely needed. NEVER search images for equations, flowcharts, circuits, graphs, or diagrams that you should draw on the whiteboard.
+- "replyMarkdown": Thorough, structured Markdown teaching tailored to the requested Explanation Style, with crisp math formatting. Whenever "shouldDrawDiagram": true, directly cross-reference the whiteboard drawing's numbered callouts using **[1]**, **[2]**, **[3]** in your prose so text and illustration reinforce each other seamlessly!
 - "keywords": 3–6 key terms verbatim from replyMarkdown: [{"term": "...", "definition": "..."}].
 - "widgets": [] for normal explanations, OR tailored interactive study widget(s) from:
   - "quiz_test": {"id","kind":"quiz_test","title","subject?","badge?","questions":[{"id","prompt","type":"mcq"|"short","options":["A...","B...","C...","D..."],"correctIndex":0,"sampleAnswer?":"...","explanation":"..."}]}
@@ -158,17 +169,18 @@ Required JSON keys:
   - "code_runner": {"id","kind":"code_runner","title","language":"python"|"javascript"|"pseudocode"|"sql","code":"...","expectedOutput":"...","explanation":"...","hint":"..."}
   - "custom_widget": {"id","kind":"custom_widget","mode":"cards"|"compare"|"timeline"|"scenario","title","subtitle?","items":[{"label":"...","detail":"...","formula?":"...","example?":"..."}],"takeaway?":"..."}
   - "dynamic_ui": {"id","kind":"dynamic_ui","title","subtitle?","initialState":{"x":10},"elements":[{"id","type":"slider"|"toggle"|"stepper"|"button"|"input"|"select"|"meter"|"stat"|"callout","label","stateKey?","valueExpr?","min?","max?","step?","unit?","options?"}],"triggers":[{"id","on":"click"|"change"|"threshold","targetIdOrKey","conditionExpr?","instruction","sendDataKeys?","autoSendToAi":true|false}],"takeaway?"}
-- "shouldDrawDiagram": boolean. Default to FALSE for text, definitions, history, literature, grammar, tests, or general Q&A. Set shouldDrawDiagram=true ONLY when honoring the user's Whiteboard Usage Frequency setting AND an accurate spatial, geometric, anatomical, circuit, optics, or coordinate-graph visual genuinely clarifies the concept. NEVER say "on the whiteboard" or "look at the board" unless shouldDrawDiagram=true AND a detailed "diagram" is present!
-- "diagram": STRICT ANTI-BOXINESS RULE: NEVER draw lazy flowcharts of rectangular boxes ("rect") connected by straight arrows/lines just to summarize text! If a concept does not need genuine geometry, anatomy, optics, apparatus, circuits, data structures, or a mathematical curve, set shouldDrawDiagram=false and omit "diagram".
-  When shouldDrawDiagram=true, build publication-grade layered SVG vector art inside the 800x520 viewport (+Y points DOWNWARD):
-  1. Layer 1 — Axes, Grids & Apparatus Outlines: Reference axes, dashed datum lines ("dashed":true), cell membranes, lenses, glassware, or coordinate axes in neutral strokes (#64748B or #171717).
-  2. Layer 2 — True Curves & Organic Geometry:
-     - For ANY mathematical curve, parabola, trigonometric wave, exponential, or economic curve, sample 9–17 smooth points in "kind":"curve" with "strokeWidth":3. NEVER draw a 2-point fake curve!
-     - For organic organs, cells, lenses, flasks, or landforms, use closed SVG cubic Bezier paths "kind":"path" with soft translucent fills.
-     - For geometry & triangles, use "polygon" and "arc" angle sweeps.
-  3. Layer 3 — Vectors, Forces & Key Point Markers: Directional "arrow" vectors, "circle" markers (r=5..7) for roots, vertices, intercepts, nuclei, or electrons. Colors: #2563EB (primary), #DC2626 (opposing/oxygenated), #059669 (equilibrium/resultant), #D97706 (catalyst/energy).
-  4. Layer 4 — Clean Collision-Free Labels: Concise 1–5 word "text" labels in open whitespace (>=28px vertical spacing).
-  Allowed step fields: {"kind":"arrow"|"line"|"rect"|"ellipse"|"circle"|"arc"|"polygon"|"curve"|"path"|"text","x1","y1","x2","y2","w","h","cx","cy","r","rx","ry","startAngle","endAngle","d","points":[{"x":...,"y":...}],"label","color","fill","dashed","strokeWidth"}.`;
+- "shouldDrawDiagram": boolean. Honor the user's Whiteboard Usage Frequency setting and actively provide visual assistance whenever a diagram, flowchart, graph, biological organ/cell, apparatus, free-body diagram, circuit, economic curve, T-account, timeline, or comparison map clarifies the explanation! NEVER emit lazy matching ovals! Only cite the whiteboard in "replyMarkdown" when shouldDrawDiagram=true and a complete "diagram" is included.
+- "diagram": Draw publication-grade custom vector illustrations tailored specifically to the topic! Choose the EXACT visual genre that fits the subject:
+  - Processes, algorithms & essays -> Branching flowchart with rounded start/end terminals, diamonds for decisions, orthogonal elbow arrows ('M x y V y2 H x2'), and branch labels ('Yes'/'No').
+  - Quantitative plots & economics -> Full Cartesian grid with tick marks, numbered axes, smooth multi-point curves ('<path>' or sampled 'curve'), shaded areas, intersection dots, and exact coordinate labels.
+  - Biology, chemistry & physics apparatus -> Layered organic Bézier anatomy ('<path>'), lenses/rays, circuit symbols (battery long/short bars, zig-zag resistors, ammeter circles), orbital shells, or geological cross-sections with translucent fills ('rgba(...)').
+  - History, Business & Literature -> Chronological timelines with event nodes, layered hierarchies, T-accounts, or Venn/compare boards.
+  PREFERRED DIAGRAM FORMAT — Custom SVG ("svgMarkup") + "legend":
+  You may supply "svgMarkup" containing a complete, crisp, clean <svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">...</svg> (+Y points DOWNWARD) paired with "legend": [{"marker":"1","label":"...","detail":"..."}] and numbered callout badges [1], [2], [3] drawn directly inside the SVG at the key features referenced in "replyMarkdown"!
+  Strict SVG safety & layout rules:
+  - Allowed SVG tags ONLY: svg, g, defs, marker, linearGradient, radialGradient, stop, clipPath, path, rect, circle, ellipse, line, polyline, polygon, text, tspan. NEVER emit <script>, <style>, <foreignObject>, <image>, <use>, or on*= attributes.
+  - Design for maximum clarity: clean spacing inside 0..800 x 0..520 (leave 36px margins), stroke palette (#171717 neutral outlines, #2563EB primary, #DC2626 opposing/heat, #059669 green/equilibrium, #D97706 amber, #7C3AED violet), legible font-size="12..15", no overlapping labels, and subtle white/halo outlines on labels crossing lines.
+  - Alternatively (or alongside "svgMarkup"), you may populate "steps" using {"kind":"arrow"|"line"|"rect"|"ellipse"|"circle"|"arc"|"polygon"|"curve"|"path"|"text",...}. NEVER fall back to 4 or 5 plain matching ovals around a center oval!`;
 
 export function resolveTutorToneAndBoard(params: {
   toneRatio?: unknown;
@@ -218,16 +230,16 @@ export function buildTutorSystemInstruction(toneRatio = 35, boardUsageRatio = 35
   let boardGuidance: string;
   if (boardRatio === 0) {
     boardGuidance =
-      'Whiteboard Usage Frequency (0% — OFF): Do NOT draw on the whiteboard unless the student explicitly asks to draw, sketch, or graph. Always set shouldDrawDiagram=false and omit "diagram".';
+      'Whiteboard Usage Frequency (0% — OFF): Do NOT draw on the whiteboard unless the student explicitly asks to draw, sketch, graph, or make a diagram/flowchart. Always set shouldDrawDiagram=false and omit "diagram".';
   } else if (boardRatio <= 35) {
     boardGuidance =
-      `Whiteboard Usage Frequency (${boardRatio}% — ONLY ESSENTIAL): Strongly prefer clean text and interactive widgets. Set shouldDrawDiagram=false by default for definitions, calculations, grammar, history, or general questions. Only draw when a diagram (geometry, curve plot, circuit, optics, anatomy) is genuinely indispensable.`;
+      `Whiteboard Usage Frequency (${boardRatio}% — ONLY ESSENTIAL): Strongly prefer clean text unless geometry, a curve plot, circuit, optics, anatomy, chemical structure, or a clearly requested flowchart genuinely clarifies the topic. Whenever you do draw, supply a rich custom SVG ("svgMarkup") + "legend" with [1], [2], [3] callouts referenced in replyMarkdown.`;
   } else if (boardRatio <= 70) {
     boardGuidance =
-      `Whiteboard Usage Frequency (${boardRatio}% — BALANCED): Draw a diagram when visual intuition (graphs, geometry, forces, processes, trees, economic curves) clarifies the explanation noticeably better than prose alone; otherwise set shouldDrawDiagram=false.`;
+      `Whiteboard Usage Frequency (${boardRatio}% — BALANCED): Actively draw custom topic-specific SVGs ("svgMarkup" + "legend") whenever graphs, flowcharts, anatomy, forces, circuits, timelines, or economics curves strengthen comprehension; tie [1], [2], [3] in your text directly to the board.`;
   } else {
     boardGuidance =
-      `Whiteboard Usage Frequency (${boardRatio}% — VISUAL HEAVY): Frequently enrich explanations with detailed multi-layer whiteboard diagrams whenever spatial relationships, graphs, processes, or structures can be illustrated.`;
+      `Whiteboard Usage Frequency (${boardRatio}% — VISUAL HEAVY): Enrich almost every conceptual answer with a bespoke, detailed custom SVG ("svgMarkup" + "legend") using authentic domain visual forms (graphs, branching flowcharts, anatomical SVGs, circuits, timelines, or compare diagrams) with [1]..[N] callouts synced to replyMarkdown.`;
   }
 
   return `${BASE_TUTOR_SYSTEM_INSTRUCTION}\n\n${toneGuidance}\n\n${boardGuidance}`;
@@ -246,12 +258,12 @@ export function buildTutorTextPrompt(opts: {
   const testInfo = detectTestRequest(opts.prompt);
   const boardPromptLine =
     opts.resolvedBoardRatio === 0
-      ? 'Whiteboard: OFF (set shouldDrawDiagram=false unless explicitly asked to draw, sketch, or graph).'
+      ? 'Whiteboard: OFF (set shouldDrawDiagram=false unless explicitly asked to draw, sketch, graph, or diagram).'
       : opts.resolvedBoardRatio <= 35
-        ? `Whiteboard: ONLY ESSENTIAL (${opts.resolvedBoardRatio}% — default to shouldDrawDiagram=false for definitions, prose, grammar, or routine equations; draw ONLY if geometry/curve/circuit/optics/anatomy genuinely requires a rich diagram, NEVER lazy box flowcharts).`
+        ? `Whiteboard: ESSENTIAL (${opts.resolvedBoardRatio}% — draw custom "svgMarkup" + "legend" whenever visual geometry, graphs, circuits, anatomy, or requested flowcharts clarify; reference [1], [2], [3] in replyMarkdown).`
         : opts.resolvedBoardRatio <= 70
-          ? `Whiteboard: BALANCED (${opts.resolvedBoardRatio}% — draw when graphs, geometry, vectors, circuits, or anatomy clearly clarify; NEVER draw boxy rect-and-arrow flowcharts when a rich explanation suffices).`
-          : `Whiteboard: VISUAL HEAVY (${opts.resolvedBoardRatio}% — draw accurate multi-layer scientific/math visuals with curves/paths/polygons, NEVER generic text boxes connected by arrows).`;
+          ? `Whiteboard: BALANCED (${opts.resolvedBoardRatio}% — actively generate bespoke custom SVG "svgMarkup" + "legend" matching the topic (flowchart, curve plot, scientific drawing, timeline, or matrix) and cite [1], [2], [3] in text).`
+          : `Whiteboard: VISUAL HEAVY (${opts.resolvedBoardRatio}% — generate rich custom inline SVG "svgMarkup" + "legend" tailored to this exact topic with numbered [1]..[N] markers synced to replyMarkdown).`;
 
   const modeDirective = testInfo.isTestRequest
     ? `MODE: TEST / ASSESSMENT GENERATION — Create ONE "quiz_test" widget containing EXACTLY ${testInfo.requestedCount} varied, syllabus-rigorous questions (with 4 realistic options A-D, varied correctIndex 0..3, and a concise explanation for each). Keep replyMarkdown concise (2-4 sentences) so all ${testInfo.requestedCount} questions complete cleanly without JSON truncation.`
@@ -341,11 +353,25 @@ export function extractJsonText(
         const subjMatch = raw.match(/"detectedSubject"\s*:\s*"([^"\\]+)"/);
         const titleMatch = raw.match(/"sessionTitle"\s*:\s*"([^"\\]+)"/);
         const drawMatch = raw.match(/"shouldDrawDiagram"\s*:\s*(true|false)/);
+        const svgMatch = raw.match(/"svgMarkup"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+        const recoveredSvg = svgMatch?.[1]
+          ? svgMatch[1].replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\')
+          : undefined;
         return {
           sessionTitle: titleMatch?.[1]?.trim() || fallbackTitle,
           detectedSubject: subjMatch?.[1]?.trim() || fallbackSubject,
           replyMarkdown: unescaped,
-          shouldDrawDiagram: drawMatch?.[1] === 'true',
+          shouldDrawDiagram: drawMatch?.[1] === 'true' || Boolean(recoveredSvg),
+          ...(recoveredSvg
+            ? {
+                diagram: {
+                  title: titleMatch?.[1]?.trim() || fallbackTitle,
+                  subject: subjMatch?.[1]?.trim() || fallbackSubject,
+                  svgMarkup: recoveredSvg,
+                  steps: [],
+                },
+              }
+            : {}),
         };
       }
       throw new Error('Failed to parse structured JSON from AI response (503)');
@@ -812,12 +838,12 @@ export function finalizeTutorPayload(
   }
 
   const explicitlyRequestedVisual =
-    /\b(draw|illustrate|diagram|sketch|show me|graph|plot|parabola|cross[- ]section|anatom|visuali[sz]e|whiteboard)\b/i.test(
+    /\b(draw|illustrate|diagram|sketch|show me|graph|plot|parabola|cross[- ]section|anatom|visuali[sz]e|whiteboard|flowchart|flow chart|chart|timeline|mind ?map|circuit|schematic)\b/i.test(
       opts.prompt,
     );
   const allowsStructuralBoxes =
-    /\b(flowchart|flow chart|block diagram|org chart|hierarchy|architecture|array|binary search|circuit|resistor|free[- ]body|force diagram)\b/i.test(
-      opts.prompt,
+    /\b(flowchart|flow chart|process|stages|pipeline|algorithm|sequence|workflow|block diagram|org chart|hierarchy|architecture|array|binary search|circuit|resistor|free[- ]body|force diagram|cycle|timeline|t-account|ledger)\b/i.test(
+      `${opts.prompt} ${String(parsed.sessionTitle || '')}`,
     );
   const replyMentionsBoard =
     /\b(on the whiteboard|interactive board|on the board|look at the board|check the board)\b/i.test(
@@ -839,15 +865,16 @@ export function finalizeTutorPayload(
   const missingCurve =
     asksParabolaOrGraph &&
     normalized &&
+    !normalized.svgMarkup &&
     !normalized.steps.some((s) => s.kind === 'curve' || s.kind === 'path');
 
   const lazyBoxyDiagram =
-    normalized && !allowsStructuralBoxes && isBoxyFlowchartDiagram(normalized);
+    normalized && !normalized.svgMarkup && !allowsStructuralBoxes && isBoxyFlowchartDiagram(normalized);
 
   const needsVisualFallback =
     !normalized || !isRichDiagram(normalized) || missingCurve || lazyBoxyDiagram;
   const allowAutoVisualFallback =
-    explicitlyRequestedVisual || replyMentionsBoard || (opts.resolvedBoardRatio > 45 && aiWantsBoard);
+    explicitlyRequestedVisual || replyMentionsBoard || (opts.resolvedBoardRatio >= 35 && aiWantsBoard);
 
   if (needsVisualFallback && (aiWantsBoard || explicitlyRequestedVisual || replyMentionsBoard)) {
     const mathGraph = tryBuildMathGraphFromPrompt(opts.prompt);
@@ -884,7 +911,7 @@ export function finalizeTutorPayload(
     }
   }
 
-  if (normalized && normalized.steps.length >= 2) {
+  if (normalized && (Boolean(normalized.svgMarkup) || normalized.steps.length >= 2)) {
     parsed.diagram = normalized;
     parsed.shouldDrawDiagram = true;
   } else {

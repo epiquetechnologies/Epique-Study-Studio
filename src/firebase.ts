@@ -974,6 +974,12 @@ export async function createMessageInFirestore(message: StudyMessage): Promise<v
           title: (message.diagram.title?.trim() || 'Diagram').slice(0, 140),
           subject: (message.diagram.subject?.trim() || 'General').slice(0, 60),
           ...(message.diagram.caption ? { caption: message.diagram.caption.slice(0, 300) } : {}),
+          ...(message.diagram.svgMarkup
+            ? { svgMarkup: message.diagram.svgMarkup.slice(0, 35000) }
+            : {}),
+          ...(Array.isArray(message.diagram.legend) && message.diagram.legend.length > 0
+            ? { legend: message.diagram.legend.slice(0, 12) }
+            : {}),
           steps: message.diagram.steps.slice(0, 60),
         });
       }
@@ -1130,10 +1136,15 @@ export async function syncLeaderboardInFirestore(entry: LeaderboardEntry): Promi
       const snap = await getDoc(leadRef);
       const safeDisplayName = (entry.displayName?.trim() || 'Scholar').slice(0, 80);
       const safeTopSubject = (entry.topSubject?.trim() || 'Mathematics').slice(0, 60);
+      const safeAvatarUrl =
+        typeof entry.avatarUrl === 'string' && entry.avatarUrl.trim()
+          ? entry.avatarUrl.trim().slice(0, 150000)
+          : '';
       if (!snap.exists()) {
         await setDoc(leadRef, {
           uid,
           displayName: safeDisplayName,
+          ...(safeAvatarUrl ? { avatarUrl: safeAvatarUrl } : {}),
           topSubject: safeTopSubject,
           xp: Math.max(0, Math.round(entry.xp || 0)),
           streakDays: Math.max(0, Math.round(entry.streakDays || 0)),
@@ -1143,6 +1154,7 @@ export async function syncLeaderboardInFirestore(entry: LeaderboardEntry): Promi
       } else {
         await updateDoc(leadRef, {
           displayName: safeDisplayName,
+          avatarUrl: safeAvatarUrl,
           topSubject: safeTopSubject,
           xp: Math.max(0, Math.round(entry.xp || 0)),
           streakDays: Math.max(0, Math.round(entry.streakDays || 0)),
@@ -1220,6 +1232,10 @@ export function subscribeLeaderboard(
         return {
           uid: String(data.uid ?? d.id),
           displayName: String(data.displayName ?? 'Scholar'),
+          avatarUrl:
+            typeof data.avatarUrl === 'string' && data.avatarUrl.trim()
+              ? data.avatarUrl
+              : undefined,
           topSubject: String(data.topSubject ?? 'Mathematics'),
           xp: Number(data.xp ?? 0),
           streakDays: Number(data.streakDays ?? 0),

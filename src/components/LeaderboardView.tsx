@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Award, Crown, Flame, Globe, LogIn, Medal, User } from 'lucide-react';
 import type { LeaderboardEntry, ScholarDirectoryEntry } from '../types/study';
 import { generateScholarAccountId } from '../firebase';
+import { isImageAvatar } from '../utils/avatar';
 import { rankLeaderboard } from '../utils/analytics';
 import { useCachedAsset } from '../utils/offlineAssets';
 
@@ -61,6 +62,7 @@ function toDirectoryCandidate(entry: LeaderboardEntry): ScholarDirectoryEntry {
     uid: entry.uid,
     accountId: generateScholarAccountId(entry.uid),
     displayName: entry.displayName,
+    avatarUrl: entry.avatarUrl,
     xp: entry.xp,
     streakDays: entry.streakDays,
     updatedAt: entry.updatedAt,
@@ -156,9 +158,19 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     className={`pointer-events-auto text-left backdrop-blur-md rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2 ${slot.badgeClass}`}
                   >
                     <span
-                      className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full inline-flex items-center justify-center shrink-0 ${slot.iconBgClass}`}
+                      className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full overflow-hidden inline-flex items-center justify-center shrink-0 ${slot.iconBgClass}`}
                     >
-                      <SlotIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      {isImageAvatar(entry.avatarUrl) ? (
+                        <img
+                          src={entry.avatarUrl}
+                          alt={entry.displayName}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <SlotIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      )}
                     </span>
                     <div className="min-w-0 leading-tight">
                       <div className="flex items-center gap-1">
@@ -210,13 +222,23 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     <span>#{idx + 1}</span>
                   </span>
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                    className={`w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold shrink-0 ${
                       isMe
                         ? 'bg-white/15 text-white dark:bg-[#141416]/10 dark:text-[#0B0B0D]'
                         : 'bg-[#F0F0F3] text-neutral-800 dark:bg-[#25252C] dark:text-neutral-100'
                     }`}
                   >
-                    <User className="w-4 h-4" />
+                    {isImageAvatar(entry.avatarUrl) ? (
+                      <img
+                        src={entry.avatarUrl}
+                        alt={entry.displayName}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <User className="w-4 h-4" />
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs sm:text-sm font-semibold truncate">

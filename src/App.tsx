@@ -746,6 +746,7 @@ export default function App() {
         await syncLeaderboardInFirestore({
           uid: effectiveSynced.uid,
           displayName: effectiveSynced.displayName,
+          avatarUrl: effectiveSynced.avatarUrl,
           topSubject: currentCourses[0]?.subject || 'Mathematics',
           xp: effectiveSynced.xp,
           streakDays: effectiveSynced.streakDays,
@@ -844,6 +845,7 @@ export default function App() {
     const me: LeaderboardEntry = {
       uid: profile.uid,
       displayName: profile.displayName,
+      avatarUrl: profile.avatarUrl,
       topSubject: courses[0]?.subject || 'Mathematics',
       xp: profile.xp,
       streakDays: getEffectiveStreakDays(profile.streakDays, profile.lastStreakDate),
@@ -1100,6 +1102,7 @@ export default function App() {
         syncLeaderboardInFirestore({
           uid: next.uid,
           displayName: next.displayName,
+          avatarUrl: next.avatarUrl,
           topSubject: subjectName || activeCourse.subject,
           xp: next.xp,
           streakDays: next.streakDays,
@@ -2045,7 +2048,7 @@ export default function App() {
             />
             <nav
               aria-label="Mobile section navigation"
-              className="md:hidden fixed bottom-3.5 left-5 right-5 mx-auto z-30 w-auto max-w-[350px] h-[46px] p-1 rounded-full bg-white/[0.97] dark:bg-[#18181D]/[0.97] shadow-[0_10px_30px_rgba(0,0,0,0.13)]"
+              className="md:hidden fixed bottom-3.5 left-8 right-8 mx-auto z-30 w-auto max-w-[308px] h-[46px] p-1 rounded-full bg-white/[0.97] dark:bg-[#18181D]/[0.97] shadow-[0_10px_30px_rgba(0,0,0,0.13)]"
             >
               <div className="flex items-center justify-between h-full gap-1">
                 {(
@@ -2134,7 +2137,20 @@ export default function App() {
               onProfileUpdated={(updated) => {
                 setProfile((prev) => {
                   const next = { ...prev, ...updated };
+                  profileRef.current = next;
                   saveLocalProfileSnapshot(next);
+                  if (!next.isGuest) {
+                    syncLeaderboardInFirestore({
+                      uid: next.uid,
+                      displayName: next.displayName,
+                      avatarUrl: next.avatarUrl,
+                      topSubject: coursesRef.current[0]?.subject || 'Mathematics',
+                      xp: next.xp,
+                      streakDays: next.streakDays,
+                      coursesCompleted: coursesRef.current.filter((c) => c.messageCount >= 2).length,
+                      updatedAt: Date.now(),
+                    }).catch(() => {});
+                  }
                   return next;
                 });
               }}

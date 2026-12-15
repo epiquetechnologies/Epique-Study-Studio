@@ -361,10 +361,11 @@ export async function nativeTutorRequest(
     contents: [{ role: 'user', parts: restParts }],
     generationConfig: {
       responseMimeType: 'application/json',
+      maxOutputTokens: 16384,
     },
   });
 
-  const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
+  const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
   let rawText: string | null = null;
   let lastErr: unknown = null;
 

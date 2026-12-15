@@ -2,6 +2,7 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import katex from 'katex';
 import type { StudyMessage } from '../types/study';
+import { sanitizeDiagramSvgMarkup } from './diagramEngine';
 import { normalizeLatexDelimiters, stripLatexToReadableText } from './latexUtils';
 import { registerLoraPdfFont } from './loraPdfFont';
 import { saveFileCrossPlatform } from './mobileServices';
@@ -492,11 +493,41 @@ function buildMinimalistPdfHtml(params: {
             `</div>`
           : '';
 
+      const safeCustomSvg = msg.diagram?.svgMarkup
+        ? sanitizeDiagramSvgMarkup(msg.diagram.svgMarkup)
+        : undefined;
+      const diagramInlineHtml =
+        msg.hasDiagram && msg.diagram && (safeCustomSvg || (msg.diagram.legend && msg.diagram.legend.length > 0))
+          ? `<div data-pdf-block="1" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#FFFFFF;border:1px solid #E8E8EE;">` +
+            `<div style="font-size:10.5px;font-weight:700;color:#141416;margin-bottom:6px;">${escapeHtml(msg.diagram.title)}</div>` +
+            (safeCustomSvg
+              ? `<div style="width:100%;max-height:260px;overflow:hidden;border-radius:8px;">${safeCustomSvg.replace(
+                  /^<\s*svg\b/i,
+                  '<svg style="width:100%;height:auto;max-height:250px;display:block;" ',
+                )}</div>`
+              : '') +
+            (msg.diagram.legend && msg.diagram.legend.length > 0
+              ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #F0F0F5;display:flex;flex-wrap:wrap;gap:6px 12px;">` +
+                msg.diagram.legend
+                  .map(
+                    (it) =>
+                      `<span style="font-size:10.5px;color:#27272A;"><strong>[${escapeHtml(
+                        it.marker,
+                      )}] ${escapeHtml(it.label)}</strong>${
+                        it.detail ? ` — ${escapeHtml(it.detail)}` : ''
+                      }</span>`,
+                  )
+                  .join('') +
+                `</div>`
+              : '') +
+            `</div>`
+          : '';
+
       return (
         `<div style="display:flex;justify-content:flex-start;margin:14px 0;">` +
         `<div style="width:100%;border-radius:20px 20px 20px 6px;background:rgba(246,246,249,0.92);border:1px solid #EBEBF0;padding:15px 18px;color:#141416;">` +
         `<div style="font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#71717A;margin-bottom:6px;">Epique AI</div>` +
-        `${bodyHtml}${widgetsHtml}${keywordsHtml}` +
+        `${bodyHtml}${diagramInlineHtml}${widgetsHtml}${keywordsHtml}` +
         `</div>` +
         `</div>`
       );

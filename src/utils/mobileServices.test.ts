@@ -152,7 +152,7 @@ describe('mobileServices & Android GinJavaBridge receiver binding', () => {
 
     assert.equal(result.sessionTitle, 'Quadratic Roots');
     assert.equal(result.detectedSubject, 'Mathematics');
-    assert.match(String(result.replyMarkdown), /Answered cleanly by gemini-3\.5-flash-lite/);
+    assert.match(String(result.replyMarkdown), /Answered cleanly by gemini-4-hydrogen/);
   });
 
   it('auto-rescues cleanly when native Gemini models error temporarily', async () => {

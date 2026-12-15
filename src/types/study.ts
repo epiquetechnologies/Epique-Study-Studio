@@ -53,10 +53,18 @@ export interface DiagramStep {
   strokeWidth?: number;
 }
 
+export interface DiagramLegendItem {
+  marker: string;
+  label: string;
+  detail?: string;
+}
+
 export interface DiagramSpec {
   title: string;
   subject: string;
   caption?: string;
+  svgMarkup?: string;
+  legend?: DiagramLegendItem[];
   steps: DiagramStep[];
 }
 
@@ -521,6 +529,7 @@ export interface UserInboxNotification {
 export interface LeaderboardEntry {
   uid: string;
   displayName: string;
+  avatarUrl?: string;
   topSubject: string;
   xp: number;
   streakDays: number;

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  ChevronDown,
   KeyRound,
   Lock,
   LogIn,
@@ -348,17 +349,20 @@ export const BetaAccessGate: React.FC<BetaAccessGateProps> = ({
                     <label className="block text-[11px] font-semibold text-neutral-600 dark:text-neutral-300 mb-1">
                       Target Syllabus
                     </label>
-                    <select
-                      value={targetExam}
-                      onChange={(e) => setTargetExam(e.target.value as SyllabusBoard)}
-                      className="w-full rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] px-3.5 py-2.5 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none"
-                    >
-                      {SYLLABUS_OPTIONS.map((b) => (
-                        <option key={b} value={b}>
-                          {b}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <select
+                        value={targetExam}
+                        onChange={(e) => setTargetExam(e.target.value as SyllabusBoard)}
+                        className="w-full appearance-none rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] pl-3.5 pr-10 py-2.5 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                      >
+                        {SYLLABUS_OPTIONS.map((b) => (
+                          <option key={b} value={b}>
+                            {b}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="w-4 h-4 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    </div>
                   </div>
                 </>
               )}

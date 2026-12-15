@@ -324,27 +324,47 @@ async function generateTutorWithRetry(
   const jsonPromptConfig = {
     systemInstruction,
     responseMimeType: 'application/json',
+    maxOutputTokens: 16384,
   };
 
   const now = Date.now();
 
-  // Model definitions tuned for low latency & high free-tier capacity
-  const modelSpecs = [
-    {
-      model: 'gemini-3.5-flash-lite',
-      config: jsonPromptConfig,
-      timeoutMs: 14000,
-      delayMs: 300,
-      basePriority: 1,
-    },
-    {
-      model: 'gemini-4-hydrogen',
-      config: jsonPromptConfig,
-      timeoutMs: 18000,
-      delayMs: 400,
-      basePriority: 2,
-    },
-  ];
+  // Prioritize flagship gemini-4-hydrogen for rich custom SVGs & thorough teaching,
+  // favoring gemini-3.5-flash-lite first only in ultra_fast mode.
+  const modelSpecs =
+    mode === 'ultra_fast'
+      ? [
+          {
+            model: 'gemini-3.5-flash-lite',
+            config: jsonPromptConfig,
+            timeoutMs: 14000,
+            delayMs: 300,
+            basePriority: 1,
+          },
+          {
+            model: 'gemini-4-hydrogen',
+            config: jsonPromptConfig,
+            timeoutMs: 22000,
+            delayMs: 400,
+            basePriority: 2,
+          },
+        ]
+      : [
+          {
+            model: 'gemini-4-hydrogen',
+            config: jsonPromptConfig,
+            timeoutMs: 22000,
+            delayMs: 350,
+            basePriority: 1,
+          },
+          {
+            model: 'gemini-3.5-flash-lite',
+            config: jsonPromptConfig,
+            timeoutMs: 15000,
+            delayMs: 350,
+            basePriority: 2,
+          },
+        ];
 
   const startedAt = Date.now();
   const DEADLINE_MS = mode === 'ultra_fast' ? 16000 : 26000;
@@ -513,8 +533,8 @@ async function startServer() {
   app.get('/api/ai/status', (_req, res) => {
     const now = Date.now();
     const models = [
-      { id: 'gemini-3.5-flash-lite', tier: 'Ultra-Fast Flash Lite', available: true },
       { id: 'gemini-4-hydrogen', tier: 'Flagship Flash', available: true },
+      { id: 'gemini-3.5-flash-lite', tier: 'Ultra-Fast Flash Lite', available: true },
     ].map((m) => {
       const cooldownUntil = MODEL_COOLDOWN_UNTIL.get(m.id) ?? 0;
       const spikes = MODEL_SPIKE_HISTORY.get(m.id)?.failureCount ?? 0;

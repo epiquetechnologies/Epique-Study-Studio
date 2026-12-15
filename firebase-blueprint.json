@@ -625,7 +625,7 @@
         },
         "diagram": {
           "type": "object",
-          "description": "Structured vector drawing primitives (up to 60 steps including organic SVG paths) for live whiteboard illustration"
+          "description": "Structured vector drawing primitives (up to 60 steps) plus optional sanitized custom SVG markup and numbered legend callouts for live whiteboard illustration"
         },
         "referenceImages": {
           "type": "array",
@@ -709,6 +709,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 80
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 150000
         },
         "topSubject": {
           "type": "string",

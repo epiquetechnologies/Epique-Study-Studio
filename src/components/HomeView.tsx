@@ -2,18 +2,18 @@ import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowDown,
-  ArrowRight,
   ArrowUp,
   ArrowUpRight,
   BookOpen,
   Check,
+  ChevronDown,
   GraduationCap,
   Layers,
-  MessageSquare,
   MoreHorizontal,
   Pencil,
   Plus,
   Search,
+  Send,
   Sparkles,
   Trash2,
   X,
@@ -49,6 +49,17 @@ export const SUBJECTS = [
   'History',
   'English',
   'Economics',
+  'Accounting',
+  'Business Studies',
+  'Agriculture',
+  'Literature',
+  'Combined Science',
+  'Statistics',
+  'Religious Studies',
+  'Sociology',
+  'Design & Technology',
+  'Art & Design',
+  'Shona',
 ] as const;
 
 export const SYLLABUS_BOARDS: SyllabusBoard[] = [
@@ -69,6 +80,17 @@ const SUBJECT_DEFAULT_PROMPTS: Record<string, string> = {
   History: 'Outline Great Zimbabwe statecraft, gold trade routes, and key archival evidence.',
   English: 'Coach me on concise summary writing precision, register, and persuasive structure.',
   Economics: 'Graph market demand-supply equilibrium shifts and price elasticity of demand.',
+  Accounting: 'Draw the accounting cycle flowchart and explain double-entry trial balance adjustments.',
+  'Business Studies': 'Illustrate the marketing mix and break-even revenue vs cost chart.',
+  Agriculture: 'Draw a soil profile diagram with horizons and explain nitrogen fixation in legumes.',
+  Literature: 'Map Freytag’s dramatic plot pyramid and explain tragedy motifs in set texts.',
+  'Combined Science': 'Draw a plant and animal cell comparison with photosynthesis reaction pathways.',
+  Statistics: 'Plot a normal distribution curve showing standard deviations and cumulative probability.',
+  'Religious Studies': 'Compare major Abrahamic and indigenous moral teachings using a structured comparative diagram.',
+  Sociology: 'Map social stratification, socialization agents, and quantitative vs qualitative research methods.',
+  'Design & Technology': 'Draw an isometric lever linkage mechanism and explain orthographic projection views.',
+  'Art & Design': 'Illustrate the color wheel, warm vs cool contrast, and one-point perspective geometry.',
+  Shona: 'Tsanangura mutauro weChishona, tsumo nemadimikira uchishandisa mufananidzo wakajeka.',
 };
 
 function formatRelativeDay(ts: number): string {
@@ -208,7 +230,7 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
             <label
               htmlFor="home-syllabus-select"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#16161A] pl-3 pr-2 py-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200 shadow-[0_2px_10px_rgba(0,0,0,0.04)]"
+              className="relative inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#16161A] pl-3.5 pr-3.5 py-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200 shadow-[0_2px_10px_rgba(0,0,0,0.04)]"
             >
               <GraduationCap className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 shrink-0" />
               <select
@@ -216,7 +238,7 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
                 aria-label="Preferred syllabus"
                 value={syllabus}
                 onChange={(e) => onChangeSyllabus(e.target.value as SyllabusBoard)}
-                className="bg-transparent text-xs font-semibold text-neutral-900 dark:text-white focus:outline-none cursor-pointer pr-1"
+                className="appearance-none bg-transparent text-xs font-semibold text-neutral-900 dark:text-white focus:outline-none cursor-pointer pr-6"
               >
                 {SYLLABUS_BOARDS.map((board) => (
                   <option key={board} value={board} className="bg-white dark:bg-[#16161A]">
@@ -224,6 +246,7 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
                   </option>
                 ))}
               </select>
+              <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
             </label>
 
             {latestCourse && (
@@ -248,20 +271,15 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
               value={heroPrompt}
               onChange={(e) => setHeroPrompt(e.target.value)}
               aria-label="Topic or question for new session"
-              placeholder={
-                heroSubject === 'Auto'
-                  ? `Ask any educational topic (${syllabus}) — AI auto-titles & chooses subject...`
-                  : `Ask ${syllabus} ${heroSubject} or start a live session...`
-              }
+              placeholder="Ask anything..."
               className="flex-1 min-w-0 bg-transparent text-sm text-neutral-950 dark:text-white placeholder:text-neutral-400 focus:outline-none"
             />
             <button
               type="submit"
               className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold hover:opacity-90 active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
             >
-              <span className="sm:hidden">Start</span>
-              <span className="hidden sm:inline">Start New Session</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>Ask</span>
+              <Send className="w-3.5 h-3.5" />
             </button>
           </div>
 
@@ -355,10 +373,10 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-950 dark:text-white">
-              Saved Courses & Sessions
+              Your Sessions
             </h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              {filteredCourses.length} topics saved locally · {syllabus} syllabus prioritized
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 font-tabular">
+              {filteredCourses.length} {filteredCourses.length === 1 ? 'session' : 'sessions'} available
             </p>
           </div>
 
@@ -387,18 +405,21 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
               required
               className="flex-1 rounded-full bg-[#F4F4F6] dark:bg-[#222227] px-4 py-2.5 text-sm text-neutral-950 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-950 dark:focus:ring-white"
             />
-            <select
-              value={newSubject}
-              onChange={(e) => setNewSubject(e.target.value)}
-              aria-label="Select course subject"
-              className="rounded-full bg-[#F4F4F6] dark:bg-[#222227] px-4 py-2.5 text-sm text-neutral-950 dark:text-white focus:outline-none"
-            >
-              {SUBJECTS.filter((s) => s !== 'Auto').map((subj) => (
-                <option key={subj} value={subj}>
-                  {subj}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={newSubject}
+                onChange={(e) => setNewSubject(e.target.value)}
+                aria-label="Select course subject"
+                className="w-full appearance-none rounded-full bg-[#F4F4F6] dark:bg-[#222227] pl-4 pr-10 py-2.5 text-sm text-neutral-950 dark:text-white focus:outline-none"
+              >
+                {SUBJECTS.filter((s) => s !== 'Auto').map((subj) => (
+                  <option key={subj} value={subj}>
+                    {subj}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+            </div>
             <button
               type="submit"
               className="rounded-full bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] px-5 py-2.5 text-sm font-semibold whitespace-nowrap"
@@ -443,18 +464,21 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
               />
             </div>
 
-            <select
-              value={sortBy}
-              onChange={(e) => onChangeSortBy(e.target.value as CourseSortOption)}
-              aria-label="Sort courses"
-              className="rounded-full bg-white dark:bg-[#16161A] px-3.5 py-2 text-xs font-medium text-neutral-700 dark:text-neutral-200 shadow-[0_1px_8px_rgba(0,0,0,0.04)] focus:outline-none cursor-pointer"
-            >
-              <option value="syllabus">Syllabus</option>
-              <option value="recent">Recent</option>
-              <option value="custom">Custom Order</option>
-              <option value="title">Title (A–Z)</option>
-              <option value="subject">Subject</option>
-            </select>
+            <div className="relative shrink-0">
+              <select
+                value={sortBy}
+                onChange={(e) => onChangeSortBy(e.target.value as CourseSortOption)}
+                aria-label="Sort courses"
+                className="appearance-none rounded-full bg-white dark:bg-[#16161A] pl-3.5 pr-9 py-2 text-xs font-medium text-neutral-700 dark:text-neutral-200 shadow-[0_1px_8px_rgba(0,0,0,0.04)] focus:outline-none cursor-pointer"
+              >
+                <option value="syllabus">Syllabus</option>
+                <option value="recent">Recent</option>
+                <option value="custom">Custom Order</option>
+                <option value="title">Title (A–Z)</option>
+                <option value="subject">Subject</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+            </div>
           </div>
         </div>
 
@@ -617,21 +641,16 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
                       </div>
 
                       <div className="pt-0.5 sm:pt-1 flex items-center justify-between gap-1.5 sm:gap-2">
-                        <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium text-neutral-500 dark:text-neutral-400 font-tabular truncate">
-                          {subCount > 0 ? (
-                            <>
-                              <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                              <span>{subCount} topics</span>
-                            </>
-                          ) : (
-                            <>
-                              <MessageSquare className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                              <span>{Math.max(1, course.messageCount)} notes</span>
-                            </>
-                          )}
-                        </span>
+                        {subCount > 0 ? (
+                          <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium text-neutral-500 dark:text-neutral-400 font-tabular truncate">
+                            <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                            <span>{subCount} topics</span>
+                          </span>
+                        ) : (
+                          <span />
+                        )}
 
-                        <span className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] inline-flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <span className="ml-auto w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] inline-flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                           <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         </span>
                       </div>
@@ -684,18 +703,21 @@ export const HomeView: React.FC<HomeViewProps> = React.memo(({
                 aria-label="Session title"
                 className="w-full rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] px-3.5 py-2.5 text-sm text-neutral-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-neutral-950 dark:focus:ring-white"
               />
-              <select
-                value={editSubject}
-                onChange={(e) => setEditSubject(e.target.value)}
-                aria-label="Session subject"
-                className="w-full rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] px-3.5 py-2.5 text-sm font-medium text-neutral-950 dark:text-white focus:outline-none"
-              >
-                {SUBJECTS.filter((s) => s !== 'Auto').map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={editSubject}
+                  onChange={(e) => setEditSubject(e.target.value)}
+                  aria-label="Session subject"
+                  className="w-full appearance-none rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] pl-3.5 pr-10 py-2.5 text-sm font-medium text-neutral-950 dark:text-white focus:outline-none"
+                >
+                  {SUBJECTS.filter((s) => s !== 'Auto').map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
             <div className="flex justify-end gap-2">
               <button

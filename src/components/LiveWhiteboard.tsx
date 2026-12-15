@@ -33,9 +33,11 @@ import {
 } from 'lucide-react';
 import type { DiagramSpec, DiagramStep, ThemeMode } from '../types/study';
 import {
+  adaptSvgMarkupTheme,
   buildMathGraphDiagram,
   DIAGRAM_VIEWBOX_HEIGHT,
   DIAGRAM_VIEWBOX_WIDTH,
+  extractSvgInnerMarkup,
   normalizeDiagramSpec,
   PRESET_DIAGRAMS,
 } from '../utils/diagramEngine';
@@ -587,6 +589,14 @@ export const DiagramPreviewSvg: React.FC<{
   const previewId = React.useId().replace(/:/g, '');
   const defaultStroke = theme === 'dark' ? '#F5F5F5' : '#171717';
   const labelHalo = theme === 'dark' ? '#121215' : '#FFFFFF';
+  const customSvg = React.useMemo(() => {
+    if (!safeDiagram.svgMarkup) return null;
+    const extracted = extractSvgInnerMarkup(safeDiagram.svgMarkup, `pv_${previewId}`);
+    return {
+      viewBox: extracted.viewBox,
+      innerMarkup: adaptSvgMarkupTheme(extracted.innerMarkup, theme),
+    };
+  }, [safeDiagram.svgMarkup, previewId, theme]);
 
   return (
     <svg
@@ -595,6 +605,17 @@ export const DiagramPreviewSvg: React.FC<{
       className={className}
       aria-label={`Whiteboard diagram preview: ${safeDiagram.title}`}
     >
+      {customSvg && (
+        <svg
+          x={0}
+          y={0}
+          width={DIAGRAM_VIEWBOX_WIDTH}
+          height={DIAGRAM_VIEWBOX_HEIGHT}
+          viewBox={customSvg.viewBox}
+          preserveAspectRatio="xMidYMid meet"
+          dangerouslySetInnerHTML={{ __html: customSvg.innerMarkup }}
+        />
+      )}
       {safeDiagram.steps.map((step, idx) => {
         const stroke =
           step.color === '#171717' && theme === 'dark'
@@ -866,7 +887,7 @@ export const LiveWhiteboard: React.FC<LiveWhiteboardProps> = React.memo(({
     [diagram],
   );
   const propKey = safePropDiagram
-    ? `${safePropDiagram.title}|${safePropDiagram.steps.length}|${safePropDiagram.steps[0]?.id ?? ''}`
+    ? `${safePropDiagram.title}|${safePropDiagram.steps.length}|${safePropDiagram.steps[0]?.id ?? ''}|${safePropDiagram.svgMarkup?.length ?? 0}`
     : null;
 
   const activeDiagram =
@@ -874,8 +895,17 @@ export const LiveWhiteboard: React.FC<LiveWhiteboardProps> = React.memo(({
 
   const totalSteps = activeDiagram?.steps.length ?? 0;
   const diagramFingerprint = activeDiagram
-    ? `${activeDiagram.title}|${activeDiagram.steps.length}|${activeDiagram.steps[0]?.id ?? ''}`
+    ? `${activeDiagram.title}|${activeDiagram.steps.length}|${activeDiagram.steps[0]?.id ?? ''}|${activeDiagram.svgMarkup?.length ?? 0}`
     : 'none';
+
+  const activeCustomSvg = useMemo(() => {
+    if (!activeDiagram?.svgMarkup) return null;
+    const extracted = extractSvgInnerMarkup(activeDiagram.svgMarkup, `wb_${boardId}`);
+    return {
+      viewBox: extracted.viewBox,
+      innerMarkup: adaptSvgMarkupTheme(extracted.innerMarkup, theme),
+    };
+  }, [activeDiagram?.svgMarkup, boardId, theme]);
 
   const makeSnapshot = (): BoardHistorySnapshot => ({
     elements: elements.map((el) =>
@@ -2229,7 +2259,9 @@ export const LiveWhiteboard: React.FC<LiveWhiteboardProps> = React.memo(({
           </h3>
           <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate font-tabular">
             {activeDiagram
-              ? `${activeDiagram.subject} · Step ${Math.min(visibleSteps, totalSteps)}/${totalSteps}`
+              ? activeDiagram.svgMarkup && totalSteps === 0
+                ? `${activeDiagram.subject} · Vector Diagram${activeDiagram.legend?.length ? ` · ${activeDiagram.legend.length} callouts` : ''}`
+                : `${activeDiagram.subject} · Step ${Math.min(visibleSteps, totalSteps)}/${totalSteps}`
               : `${elements.length} object${elements.length === 1 ? '' : 's'} · Vector edit, shape & math plotter`}
           </p>
         </div>
@@ -2360,6 +2392,17 @@ export const LiveWhiteboard: React.FC<LiveWhiteboardProps> = React.memo(({
             className="absolute inset-0 w-full h-full pointer-events-none"
             preserveAspectRatio="xMidYMid meet"
           >
+            {activeCustomSvg && (
+              <svg
+                x={0}
+                y={0}
+                width={DIAGRAM_VIEWBOX_WIDTH}
+                height={DIAGRAM_VIEWBOX_HEIGHT}
+                viewBox={activeCustomSvg.viewBox}
+                preserveAspectRatio="xMidYMid meet"
+                dangerouslySetInnerHTML={{ __html: activeCustomSvg.innerMarkup }}
+              />
+            )}
             {activeDiagram?.steps
               .slice(0, Math.max(visibleSteps, activeDiagram.steps.length > 0 ? 1 : 0))
               .map((step, i) => renderStep(step, i))}
@@ -2740,6 +2783,21 @@ export const LiveWhiteboard: React.FC<LiveWhiteboardProps> = React.memo(({
       {activeDiagram?.caption && (
         <div className="px-4 py-1.5 text-[11px] text-neutral-600 dark:text-neutral-400 bg-[#F8F8FA] dark:bg-[#1C1C22]">
           {activeDiagram.caption}
+        </div>
+      )}
+      {activeDiagram?.legend && activeDiagram.legend.length > 0 && (
+        <div className="px-4 py-2 bg-[#F4F4F6]/80 dark:bg-[#18181D] border-t border-black/5 dark:border-white/5 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+          {activeDiagram.legend.map((item) => (
+            <div key={`${item.marker}-${item.label}`} className="flex items-baseline gap-1.5 text-neutral-700 dark:text-neutral-300">
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-[#141416] dark:bg-white text-white dark:text-[#0B0B0D] text-[10px] font-bold px-1 shrink-0">
+                {item.marker}
+              </span>
+              <span className="font-semibold text-neutral-900 dark:text-white">{item.label}</span>
+              {item.detail && (
+                <span className="text-neutral-500 dark:text-neutral-400">— {item.detail}</span>
+              )}
+            </div>
+          ))}
         </div>
       )}
 

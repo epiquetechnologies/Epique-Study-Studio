@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, Layers, MessageSquare, Send, Users, X } from 'lucide-react';
+import { Check, ChevronDown, Layers, MessageSquare, Send, Users, X } from 'lucide-react';
 import type { Conversation, SharedStudyResource, UserProfile } from '../types/study';
 import { sendConversationMessage, subscribeUserConversations } from '../firebase';
 import { getAllConversationsOffline } from '../utils/offlineDb';
@@ -148,17 +148,20 @@ export const ShareResourceModal: React.FC<ShareResourceModalProps> = ({
           <form onSubmit={handleShare} className="space-y-3">
             <div>
               <label className="block text-xs font-bold mb-1">Select Study Circle or Chat</label>
-              <select
-                value={selectedConvId}
-                onChange={(e) => setSelectedConvId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none"
-              >
-                {conversations.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {resolveConversationLabel(c)}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={selectedConvId}
+                  onChange={(e) => setSelectedConvId(e.target.value)}
+                  className="w-full appearance-none pl-3.5 pr-10 py-2.5 rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                >
+                  {conversations.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {resolveConversationLabel(c)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
 
             <div>

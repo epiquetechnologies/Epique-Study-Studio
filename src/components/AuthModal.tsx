@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, KeyRound, Lock, LogIn, Mail, UserPlus, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, KeyRound, Lock, LogIn, Mail, UserPlus, X } from 'lucide-react';
 import type { SyllabusBoard } from '../types/study';
 import { apiUrl, isNativeAndroid, isNativeStandaloneApp } from '../utils/api';
 import { redeemBetaCodeLocally } from '../utils/betaCodes';
@@ -308,17 +308,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <label className="block text-[11px] font-semibold text-neutral-600 dark:text-neutral-300 mb-1">
                   Target Curriculum / Syllabus
                 </label>
-                <select
-                  value={targetExam}
-                  onChange={(e) => setTargetExam(e.target.value as SyllabusBoard)}
-                  className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] text-xs font-semibold focus:outline-none"
-                >
-                  {SYLLABUS_OPTIONS.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={targetExam}
+                    onChange={(e) => setTargetExam(e.target.value as SyllabusBoard)}
+                    className="w-full appearance-none pl-3.5 pr-10 py-2.5 rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] text-xs font-semibold focus:outline-none cursor-pointer"
+                  >
+                    {SYLLABUS_OPTIONS.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+                </div>
               </div>
             </>
           )}

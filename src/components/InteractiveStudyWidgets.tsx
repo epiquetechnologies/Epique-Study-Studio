@@ -263,30 +263,33 @@ const SelectBlankCard: React.FC<{
               <InlineMathText text={part} />
             </span>
             {idx < widget.blanks.length && (
-              <select
-                value={answers[idx]}
-                aria-label={`Select blank ${idx + 1}`}
-                onChange={(e) => {
-                  const next = [...answers];
-                  next[idx] = e.target.value;
-                  setAnswers(next);
-                  setChecked(false);
-                }}
-                className={`rounded-full px-3 py-1 text-xs font-semibold focus:outline-none max-w-full ${
-                  checked
-                    ? answers[idx] === widget.blanks[idx].correctOption
-                      ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200'
-                      : 'bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-200'
-                    : 'bg-[#F4F4F6] dark:bg-[#24242C] text-neutral-950 dark:text-white'
-                }`}
-              >
-                <option value="">Choose...</option>
-                {widget.blanks[idx].options.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {cleanSelectOptionLabel(opt)}
-                  </option>
-                ))}
-              </select>
+              <span className="relative inline-flex items-center max-w-full">
+                <select
+                  value={answers[idx]}
+                  aria-label={`Select blank ${idx + 1}`}
+                  onChange={(e) => {
+                    const next = [...answers];
+                    next[idx] = e.target.value;
+                    setAnswers(next);
+                    setChecked(false);
+                  }}
+                  className={`appearance-none rounded-full pl-3.5 pr-9 py-1 text-xs font-semibold focus:outline-none max-w-full cursor-pointer ${
+                    checked
+                      ? answers[idx] === widget.blanks[idx].correctOption
+                        ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200'
+                        : 'bg-red-100 text-red-900 dark:bg-red-900/40 dark:text-red-200'
+                      : 'bg-[#F4F4F6] dark:bg-[#24242C] text-neutral-950 dark:text-white'
+                  }`}
+                >
+                  <option value="">Choose...</option>
+                  {widget.blanks[idx].options.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {cleanSelectOptionLabel(opt)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+              </span>
             )}
           </React.Fragment>
         ))}
@@ -1118,17 +1121,20 @@ const DynamicUiCard: React.FC<{
                 <label className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
                   <InlineMathText text={el.label} />
                 </label>
-                <select
-                  value={String(rawVal ?? el.options[0] ?? '')}
-                  onChange={(e) => handleStateUpdate(key, e.target.value)}
-                  className="rounded-full bg-[#F4F4F6] dark:bg-[#222229] px-3 py-1.5 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none"
-                >
-                  {el.options.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={String(rawVal ?? el.options[0] ?? '')}
+                    onChange={(e) => handleStateUpdate(key, e.target.value)}
+                    className="appearance-none rounded-full bg-[#F4F4F6] dark:bg-[#222229] pl-3.5 pr-9 py-1.5 text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+                  >
+                    {el.options.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                </div>
               </div>
             );
           }

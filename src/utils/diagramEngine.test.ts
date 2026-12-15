@@ -10,6 +10,7 @@ import {
   normalizeDiagramSpec,
   pickFallbackPresetForPrompt,
   PRESET_DIAGRAMS,
+  sanitizeDiagramSvgMarkup,
   sanitizeSvgPathData,
   tryBuildMathGraphFromPrompt,
 } from './diagramEngine';
@@ -266,4 +267,68 @@ test('buildMathGraphDiagram & tryBuildMathGraphFromPrompt plot accurate Cartesia
   assert.equal(isBoxyFlowchartDiagram(PRESET_DIAGRAMS.humanHeart), false);
 });
 
+test('sanitizeDiagramSvgMarkup sanitizes custom SVG illustrations, enforces vector richness, and normalizes with legend', () => {
+  const safeSvg = sanitizeDiagramSvgMarkup(`
+    <svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#18181B"/></marker></defs>
+      <rect x="60" y="180" width="160" height="80" rx="14" fill="#F4F4F6" stroke="#18181B"/>
+      <path d="M 220 220 L 340 220" stroke="#18181B" stroke-width="2" marker-end="url(#arr)"/>
+      <circle cx="420" cy="220" r="52" fill="#E0F2FE" stroke="#0284C7"/>
+      <text x="420" y="225" text-anchor="middle">Output</text>
+    </svg>
+  `);
+  assert.ok(safeSvg);
+  assert.match(safeSvg, /viewBox="0 0 800 520"/);
+  assert.match(safeSvg, /marker-end="url\(#arr\)"/);
+
+  assert.equal(
+    sanitizeDiagramSvgMarkup('<svg viewBox="0 0 800 520"><script>alert(1)</script><rect x="0" y="0" width="10" height="10"/><circle cx="20" cy="20" r="5"/><line x1="0" y1="0" x2="10" y2="10"/></svg>'),
+    undefined,
+  );
+  assert.equal(
+    sanitizeDiagramSvgMarkup('<svg viewBox="0 0 800 520"><circle cx="400" cy="260" r="30"/></svg>'),
+    undefined,
+  );
+
+  const customDiagram = normalizeDiagramSpec({
+    title: 'Hydroelectric Turbine Cross Section',
+    subject: 'Physics',
+    caption: 'Water potential energy conversion',
+    svgMarkup: safeSvg,
+    legend: [
+      { marker: '1', label: 'Reservoir Intake', detail: 'High gravitational potential energy' },
+      { marker: '2', label: 'Turbine Blades', detail: 'Kinetic rotational transfer' },
+    ],
+    steps: [],
+  });
+  assert.ok(customDiagram);
+  assert.ok(customDiagram.svgMarkup);
+  assert.equal(customDiagram.legend?.length, 2);
+  assert.equal(isRichDiagram(customDiagram), true);
+  assert.equal(isBoxyFlowchartDiagram(customDiagram), false);
+});
+
+test('tryBuildMathGraphFromPrompt plots multiple curves and buildConceptSchematicDiagram picks topic layouts', () => {
+  const multiPlot = tryBuildMathGraphFromPrompt('Graph y = x^2 - 4 and y = 2x + 1 on the same axes');
+  assert.ok(multiPlot);
+  const curves = multiPlot.steps.filter((s) => s.kind === 'curve');
+  assert.equal(curves.length, 2);
+  assert.ok(multiPlot.legend && multiPlot.legend.length >= 2);
+
+  const cycleDiagram = buildConceptSchematicDiagram({
+    title: 'Carbon Cycle Feedback Loop',
+    subject: 'Biology',
+    prompt: 'Draw a cycle diagram of carbon respiration and photosynthesis',
+    keywords: [
+      { term: 'Photosynthesis', definition: 'CO2 uptake' },
+      { term: 'Respiration', definition: 'CO2 release' },
+      { term: 'Decomposition', definition: 'Soil microbial breakdown' },
+      { term: 'Combustion', definition: 'Fossil fuel oxidation' },
+    ],
+  });
+  assert.ok(cycleDiagram.legend && cycleDiagram.legend.length >= 4);
+  assert.ok(cycleDiagram.svgMarkup && cycleDiagram.svgMarkup.includes('<circle'));
+  assert.ok(cycleDiagram.svgMarkup && !cycleDiagram.svgMarkup.includes('<ellipse'));
+  assert.ok(cycleDiagram.steps.every((s) => s.kind !== 'ellipse'));
+});
 

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import {
   Camera,
   Check,
+  ChevronDown,
   Copy,
   Trash2,
   User,
@@ -22,31 +23,25 @@ interface ProfileEditModalProps {
 
 const AVAILABLE_INTERESTS = [
   'Mathematics',
-  'Further Mathematics',
   'Physics',
   'Chemistry',
   'Biology',
   'Computer Science',
   'Geography',
   'History',
+  'English',
   'Economics',
   'Accounting',
   'Business Studies',
-  'Literature in English',
-  'English Language',
-  'Combined Science',
   'Agriculture',
-  'Design & Technology',
+  'Literature',
+  'Combined Science',
+  'Statistics',
+  'Religious Studies',
   'Sociology',
-  'Psychology',
-  'Law',
-  'Government & Politics',
-  'Philosophy',
+  'Design & Technology',
   'Art & Design',
-  'Music',
-  'French',
-  'Spanish',
-  'Shona & Ndebele Studies',
+  'Shona',
 ];
 
 export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
@@ -263,16 +258,19 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
           {/* Target Examination Syllabus */}
           <div>
             <label className="block text-xs font-bold mb-1">Target Examination Board</label>
-            <select
-              value={targetExam}
-              onChange={(e) => setTargetExam(e.target.value as SyllabusBoard)}
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none"
-            >
-              <option value="ZIMSEC">ZIMSEC (Zimbabwe School Examinations Council)</option>
-              <option value="Cambridge IGCSE">Cambridge International (IGCSE / A-Level)</option>
-              <option value="IB Diploma">International Baccalaureate (IB)</option>
-              <option value="General">General Academic / Independent Study</option>
-            </select>
+            <div className="relative">
+              <select
+                value={targetExam}
+                onChange={(e) => setTargetExam(e.target.value as SyllabusBoard)}
+                className="w-full appearance-none pl-3.5 pr-10 py-2.5 rounded-2xl bg-[#F4F4F6] dark:bg-[#222227] text-xs font-semibold text-neutral-950 dark:text-white focus:outline-none cursor-pointer"
+              >
+                <option value="ZIMSEC">ZIMSEC (Zimbabwe School Examinations Council)</option>
+                <option value="Cambridge IGCSE">Cambridge International (IGCSE / A-Level)</option>
+                <option value="IB Diploma">International Baccalaureate (IB)</option>
+                <option value="General">General Academic / Independent Study</option>
+              </select>
+              <ChevronDown className="w-4 h-4 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+            </div>
           </div>
 
           {/* Scholar Bio */}

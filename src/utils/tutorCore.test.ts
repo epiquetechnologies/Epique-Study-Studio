@@ -134,4 +134,41 @@ describe('tutorCore pure functions', () => {
     assert.ok(urls.primaryWikiUrl.startsWith('https://en.wikipedia.org/w/api.php'));
     assert.ok(urls.commonsUrl.startsWith('https://commons.wikimedia.org/w/api.php'));
   });
+
+  it('preserves custom vector svgMarkup + legend and expanded curriculum subjects in finalizeTutorPayload', () => {
+    const customSvgRes = finalizeTutorPayload(
+      {
+        sessionTitle: 'Double-Entry Ledger Cycle',
+        detectedSubject: 'Accounting',
+        replyMarkdown: 'Source documents [1] enter journals [2] before posting to ledgers [3].',
+        shouldDrawDiagram: true,
+        diagram: {
+          title: 'Accounting Cycle Flow',
+          subject: 'Accounting',
+          caption: 'Sequential ledger posting pipeline',
+          svgMarkup:
+            '<svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg"><rect x="60" y="180" width="160" height="80" rx="12" fill="#F4F4F6" stroke="#18181B"/><path d="M 220 220 L 320 220" stroke="#18181B"/><rect x="320" y="180" width="160" height="80" rx="12" fill="#E0F2FE" stroke="#0284C7"/><circle cx="620" cy="220" r="46" fill="#DCFCE7" stroke="#16A34A"/><text x="140" y="225" text-anchor="middle">[1] Source</text></svg>',
+          legend: [
+            { marker: '1', label: 'Source Docs', detail: 'Invoices & receipts' },
+            { marker: '2', label: 'Journals', detail: 'Books of prime entry' },
+            { marker: '3', label: 'General Ledger', detail: 'Double-entry T-accounts' },
+          ],
+          steps: [],
+        },
+        widgets: [],
+      },
+      {
+        prompt: 'Draw the double-entry accounting cycle flowchart',
+        resolvedSubject: 'Accounting',
+        resolvedBoardRatio: 50,
+      },
+    );
+
+    assert.equal(customSvgRes.matchedSubject, 'Accounting');
+    assert.equal(customSvgRes.payload.shouldDrawDiagram, true);
+    const diag = customSvgRes.payload.diagram as { svgMarkup?: string; legend?: Array<{ marker: string }> };
+    assert.ok(diag?.svgMarkup?.includes('<svg'));
+    assert.equal(diag?.legend?.length, 3);
+  });
 });
+
