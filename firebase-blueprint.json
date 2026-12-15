@@ -1,0 +1,788 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner profile, account identity, customization, XP, streak, and preferences",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "gradeLevel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "targetExam": {
+          "type": "string",
+          "enum": ["ZIMSEC", "Cambridge IGCSE", "IB Diploma", "General"]
+        },
+        "interests": {
+          "type": "array",
+          "description": "Selected subject interests of the scholar"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["scholar", "admin"]
+        },
+        "friendCount": {
+          "type": "number"
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "xp": {
+          "type": "number"
+        },
+        "dailyXpHistory": {
+          "type": "object",
+          "description": "Map of YYYY-MM-DD local dates to XP earned on that day"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "lastStreakDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "weeklyStudyDays": {
+          "type": "array",
+          "description": "Recent YYYY-MM-DD local study dates for the weekly streak strip"
+        },
+        "studyMinutes": {
+          "type": "number"
+        },
+        "masteryAvg": {
+          "type": "number"
+        },
+        "betaUnlocked": {
+          "type": "boolean"
+        },
+        "betaCodeHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isOnline": {
+          "type": "boolean"
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "themePreference", "xp", "streakDays", "studyMinutes", "createdAt", "updatedAt"]
+    },
+    "AccountDirectoryEntry": {
+      "title": "AccountDirectoryEntry",
+      "description": "Public scholar directory record for searching and connecting by Scholar ID without exposing private user docs",
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "gradeLevel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "targetExam": {
+          "type": "string",
+          "enum": ["ZIMSEC", "Cambridge IGCSE", "IB Diploma", "General"]
+        },
+        "interests": {
+          "type": "array",
+          "description": "Selected subject interests for privacy-safe peer matching"
+        },
+        "xp": {
+          "type": "number"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "isOnline": {
+          "type": "boolean"
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["accountId", "uid", "displayName", "xp", "streakDays", "updatedAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Scholar connection request between two accounts",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderAccountId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "senderAvatarUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "receiverUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiverAccountId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "senderUid", "senderAccountId", "senderName", "receiverUid", "receiverAccountId", "status", "createdAt", "updatedAt"]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "User confirmed friend roster entry",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "friendUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "friendAccountId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "friendName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "friendAvatarUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "friendXp": {
+          "type": "number"
+        },
+        "friendStreak": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "friendUid", "friendAccountId", "friendName", "friendXp", "friendStreak", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct 1-on-1 friend chat or collaborative study group room",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["direct", "group"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "syllabus": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminUids": {
+          "type": "array",
+          "description": "List of group admin UIDs"
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "List of participant user UIDs"
+        },
+        "memberDetails": {
+          "type": "object",
+          "description": "Map of participant names, tags and avatar URLs"
+        },
+        "lastMessage": {
+          "type": "object",
+          "description": "Preview of the most recent message"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "type", "createdBy", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Individual message in a conversation with support for AI tagging, shared resources, audio notes, and automatic 7-day cloud expiration",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "senderAvatarUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant", "system"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000
+        },
+        "isAiTagged": {
+          "type": "boolean"
+        },
+        "sharedResource": {
+          "type": "object",
+          "description": "Shared course, study session, flashcards, or voice note payload"
+        },
+        "attachments": {
+          "type": "array",
+          "description": "Attached images, voice notes, videos, or documents"
+        },
+        "poll": {
+          "type": "object",
+          "description": "Interactive poll attached to a conversation message"
+        },
+        "replyTo": {
+          "type": "object",
+          "description": "Quoted message metadata when replying"
+        },
+        "reactions": {
+          "type": "object",
+          "description": "Emoji reaction UID lists per emoji key"
+        },
+        "starredBy": {
+          "type": "array",
+          "description": "UIDs of members who starred this message"
+        },
+        "deletedFor": {
+          "type": "array",
+          "description": "UIDs of members who deleted this message only for themselves"
+        },
+        "editedAt": {
+          "type": "number"
+        },
+        "deletedForAll": {
+          "type": "boolean"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "conversationId", "senderUid", "senderName", "role", "content", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Company broadcasts, syllabus milestones, and Duolingo-style study digests published by Epique Technologies",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["report", "announcement", "challenge", "digest"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "bodyMarkdown": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "actionUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "metrics": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "type", "title", "summary", "bodyMarkdown", "authorName", "createdAt"]
+    },
+    "UserInboxNotification": {
+      "title": "UserInboxNotification",
+      "description": "Personal Duolingo-style weekly progress reports, friend alerts, and shared session notifications",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["weekly_report", "streak_alert", "friend_request", "resource_share", "admin_broadcast"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "metrics": {
+          "type": "object"
+        },
+        "actionPayload": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "type", "title", "body", "read", "createdAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Study course thread with cover artwork and session tracking",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "mastery": {
+          "type": "number"
+        },
+        "messageCount": {
+          "type": "number"
+        },
+        "offlineCached": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "title", "subject", "summary", "coverImage", "messageCount", "offlineCached", "createdAt", "updatedAt"]
+    },
+    "StudyMessage": {
+      "title": "StudyMessage",
+      "description": "Tutor or learner message with LaTeX markdown and optional live diagram spec",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "hasDiagram": {
+          "type": "boolean"
+        },
+        "diagram": {
+          "type": "object",
+          "description": "Structured vector drawing primitives (up to 60 steps including organic SVG paths) for live whiteboard illustration"
+        },
+        "referenceImages": {
+          "type": "array",
+          "description": "Safe educational reference images fetched from Wikimedia/Wikipedia"
+        },
+        "predictiveTip": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "keywords": {
+          "type": "array",
+          "description": "Key vocabulary definitions extracted by the tutor"
+        },
+        "widgets": {
+          "type": "array",
+          "description": "Interactive quizzes, code labs, or dynamic UI widgets"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "courseId", "role", "content", "hasDiagram", "createdAt"]
+    },
+    "HighlightNote": {
+      "title": "HighlightNote",
+      "description": "Saved excerpt highlighted from an AI tutor explanation",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "color": {
+          "type": "string",
+          "enum": ["amber", "cobalt", "emerald", "ink"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "courseId", "courseTitle", "excerpt", "color", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Publicly visible non-PII scholar ranking metrics",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "topSubject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "xp": {
+          "type": "number"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "masteryAvg": {
+          "type": "number"
+        },
+        "coursesCompleted": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "topSubject", "xp", "streakDays", "coursesCompleted", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Learner profile and personal study telemetry"
+    },
+    "/account_directory/{accountId}": {
+      "schema": { "$ref": "#/entities/AccountDirectoryEntry" },
+      "description": "Public scholar directory records for searching friends by Scholar ID"
+    },
+    "/friend_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend requests between scholars"
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Confirmed friends of the scholar"
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "1-on-1 direct chats and collaborative study groups"
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Chat messages with audio notes, attachments, AI tagging, and 7-day cloud cleanup"
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Company broadcasts and Duolingo-style weekly study digest reports from Epique Technologies"
+    },
+    "/users/{userId}/inbox/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserInboxNotification" },
+      "description": "Personal Duolingo reports, friend alerts, and shared materials"
+    },
+    "/users/{userId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Owned study course threads and session tracking"
+    },
+    "/users/{userId}/courses/{courseId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/StudyMessage" },
+      "description": "Chat messages and live diagram specs inside a course"
+    },
+    "/users/{userId}/highlights/{highlightId}": {
+      "schema": { "$ref": "#/entities/HighlightNote" },
+      "description": "Highlighted study excerpts saved by the learner"
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public scholar leaderboard without PII"
+    }
+  }
+}

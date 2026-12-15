@@ -1,0 +1,36 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.data/
+
+# Android & Windows build outputs & binary artifacts
+*.apk
+!main.apk
+*.aar
+*.aab
+apk/
+*.exe
+!main.exe
+windows/dist.zip
+windows/*.res.o
+windows/*.exe
+windows/build_secrets.h
+.gradle/
+android/.gradle/
+android/**/build/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+local.properties
+
+# Test and development artifacts
+.playwright-cli/
+dev-dist/
+.aistudio/
+
+

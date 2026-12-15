@@ -1,0 +1,235 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-serif: "Lora", Georgia, Cambria, serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --font-digits: "Outfit", "Plus Jakarta Sans", -apple-system, sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans) !important;
+  }
+
+  html {
+    overflow-x: clip;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+  }
+
+  body {
+    overscroll-behavior-y: contain;
+    overflow-x: clip;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(button, a, input, select, textarea):not(.font-digits):not(.font-code-mono):not(.font-serif-prose) {
+    font-family: var(--font-sans) !important;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  /* Snappy GPU-composited press responsiveness on touch & desktop */
+  button:not(:disabled):not(.no-press-scale),
+  [role="button"]:not([aria-disabled="true"]):not(.no-press-scale) {
+    transition: transform 95ms cubic-bezier(0.2, 0, 0, 1), opacity 110ms ease;
+    will-change: transform;
+  }
+
+  button:not(:disabled):not(.no-press-scale):active,
+  [role="button"]:not([aria-disabled="true"]):not(.no-press-scale):active {
+    transform: scale(0.968);
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-sans) !important;
+  letter-spacing: -0.02em;
+}
+
+.font-serif-prose {
+  font-family: var(--font-serif) !important;
+}
+
+/* Unified UI numbers with aligned tabular numerals */
+.font-mono-tabular,
+.font-tabular {
+  font-family: var(--font-sans) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-digits {
+  font-family: var(--font-digits) !important;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.025em;
+}
+
+.font-code-mono {
+  font-family: var(--font-mono) !important;
+}
+
+/* Lightweight GPU-only tab entrance animation (never blocks navigation unmount) */
+@keyframes epiqueTabEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-tab-in {
+  animation: epiqueTabEnter 130ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* Skip layout/paint work for off-screen cards & long message feeds on mobile */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
+
+/* Smooth momentum touch scrolling; apply alpha fog mask on fine pointer desktop screens only to prevent mobile WebView frame drops */
+.scroll-fade-y {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .scroll-fade-y {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      rgba(0, 0, 0, 0.35) 12px,
+      black 28px,
+      black calc(100% - 28px),
+      rgba(0, 0, 0, 0.35) calc(100% - 12px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      rgba(0, 0, 0, 0.35) 12px,
+      black 28px,
+      black calc(100% - 28px),
+      rgba(0, 0, 0, 0.35) calc(100% - 12px),
+      transparent 100%
+    );
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0px,
+    black 18px,
+    black calc(100% - 18px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0px,
+    black 18px,
+    black calc(100% - 18px),
+    transparent 100%
+  );
+}
+
+.scroll-fade-x-fog {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0px,
+    rgba(0, 0, 0, 0.35) 14px,
+    black 30px,
+    black calc(100% - 30px),
+    rgba(0, 0, 0, 0.35) calc(100% - 14px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0px,
+    rgba(0, 0, 0, 0.35) 14px,
+    black 30px,
+    black calc(100% - 30px),
+    rgba(0, 0, 0, 0.35) calc(100% - 14px),
+    transparent 100%
+  );
+}
+
+/* Crisp, un-clustered KaTeX adaptation for light & dark mode without visible scrollbars */
+.katex {
+  font-size: 1.05em;
+  line-height: 1.35;
+  padding: 0 0.14em;
+}
+
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 0.9rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.035);
+  border: 1px solid rgba(0, 0, 0, 0.055);
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.katex-display > .katex {
+  font-size: 1.08em;
+  padding: 0;
+}
+
+.katex-display::-webkit-scrollbar {
+  display: none;
+}
+
+.dark .katex {
+  color: #f5f5f5;
+}
+
+.dark .katex-display {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.epique-desktop-window .fixed.inset-0 {
+  top: 36px;
+}
